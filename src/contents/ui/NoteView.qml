@@ -135,8 +135,13 @@ Item {
                 return;
             }
             const local = edit.mapFromItem(null, scenePoint);
-            if (local.x >= 0 && local.y >= 0) {
+            if (local.x < 0 || local.y < 0) {
+                return;
+            }
+            try {
                 edit.cursorPosition = edit.positionAt(local);
+            } catch (e) {
+                edit.cursorPosition = edit.text.length;   // no positionAt here
             }
         });
     }
@@ -395,6 +400,19 @@ Item {
                     leftPadding: Kirigami.Units.smallSpacing
                     topPadding: Kirigami.Units.smallSpacing
 
+                    // the halo belongs to the text item's own layer, so it can
+                    // never drift out of register with the glyphs; a separate
+                    // blurred copy always ended up offset and rescaling itself
+                    // every time the text block changed size
+                    layer.enabled: view.textGlow > 0
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: view.accent
+                        shadowBlur: view.textGlow / 100 * 0.8
+                        shadowOpacity: view.textGlow / 100 * 0.7
+                        shadowScale: 1.0
+                    }
+
                     onTextChanged: {
                         if (view.applying) {
                             return;
@@ -444,25 +462,6 @@ Item {
                     }
                 }
 
-                // A blurred copy of the same text underneath the sharp glyphs is
-                // what makes neon read as light rather than as coloured ink. It
-                // sits at z -1 inside the flickable so it scrolls with the text.
-                // Its geometry is exactly the text item's own: the effect draws
-                // the source at its natural size anchored to that rectangle, so
-                // any offset here would show up as ghosting behind the glyphs.
-                MultiEffect {
-                    source: edit
-                    z: -1
-                    x: edit.x
-                    y: edit.y
-                    width: Math.max(0, edit.width)
-                    height: Math.max(0, edit.height)
-                    clip: false
-                    blurEnabled: view.textGlow > 0
-                    blur: 0.3
-                    blurMax: 10
-                    opacity: view.textGlow / 100 * 0.5
-                }
             }
 
             // rendered markdown, on top while not editing
@@ -487,6 +486,15 @@ Item {
                     font.bold: view.boldText
                     wrapMode: TextEdit.Wrap
 
+                    layer.enabled: view.textGlow > 0
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: view.accent
+                        shadowBlur: view.textGlow / 100 * 0.9
+                        shadowOpacity: view.textGlow / 100 * 0.8
+                        shadowScale: 1.0
+                    }
+
                     // linkActivated is kept as a fallback: whether the press
                     // reaches our TapHandler or the item's own link handling
                     // first depends on Qt internals, and because the todo href
@@ -496,31 +504,22 @@ Item {
                         view.handleLink(link);
                     }
 
-                    TapHandler {
+                    // a MouseArea rather than a TapHandler: the TapEvent given to
+                    // onTapped has no "point" in this Qt, so every click on the
+                    // note threw a TypeError before it could open the editor.
+                    // mouse.x/y are already in this item's own coordinates, which
+                    // is exactly what linkAt() expects.
+                    MouseArea {
+                        anchors.fill: parent
                         acceptedButtons: Qt.LeftButton
-                        onTapped: function(event) {
-                            const p = event.point.position;
-                            const link = richText.linkAt(p.x, p.y);
+                        onClicked: function(mouse) {
+                            const link = richText.linkAt(mouse.x, mouse.y);
                             if (link !== undefined && String(link).length > 0) {
                                 view.handleLink(link);
                             } else {
-                                view.enterEdit(event.point.scenePosition);
+                                view.enterEdit(richText.mapToItem(null, mouse.x, mouse.y));
                             }
                         }
-                    }
-
-                    MultiEffect {
-                        source: richText
-                        z: -1
-                        x: richText.x
-                        y: richText.y
-                        width: Math.max(0, richText.width)
-                        height: Math.max(0, richText.height)
-                        clip: false
-                        blurEnabled: view.textGlow > 0
-                        blur: 0.35
-                        blurMax: 12
-                        opacity: view.textGlow / 100 * 0.65
                     }
                 }
             }

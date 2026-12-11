@@ -70,6 +70,8 @@ PlasmoidItem {
     property var renameWrites: ({})    // paths whose rename write is in flight
     property string pendingSeed: ""    // new file written, waiting to be adopted
     property var repSetHeading: null   // bridge into the view's setHeading()
+    property var repPrepareRename: null // bridge into the rename row's field
+    property var repPrepareClose: null  // bridge into the close row's label
     property string tabActionPath: "" // the tab the inline actions are about
     property string tabMode: ""       // "", "actions", "rename", "close"
 
@@ -210,9 +212,11 @@ PlasmoidItem {
     function beginRename(path) {
         root.tabActionPath = path;
         const stored = root.tabLabels[path] === undefined ? "" : String(root.tabLabels[path]);
-        renameField.text = stored.length > 0 ? stored : root.baseName(path);
+        const label = stored.length > 0 ? stored : root.baseName(path);
         root.tabMode = "rename";
-        renameField.select(0, renameField.text.length);
+        if (root.repPrepareRename !== null) {
+            root.repPrepareRename(label);
+        }
     }
 
     function applyRename(rawLabel) {
@@ -237,9 +241,11 @@ PlasmoidItem {
 
     function beginClose(path) {
         root.tabActionPath = path;
-        closeText.text = "close the tab \u201c" + root.baseName(path)
-            + "\u201d? the file stays on disk and in git.";
         root.tabMode = "close";
+        if (root.repPrepareClose !== null) {
+            root.repPrepareClose("close the tab \u201c" + root.baseName(path)
+                + "\u201d? the file stays on disk and in git.");
+        }
     }
 
     // closing a tab never touches the file
@@ -454,6 +460,19 @@ PlasmoidItem {
                 id: stripHost
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
+
+                // the action rows are declared in this scope, so they hand their
+                // items to the root functions that fill them in: an id inside
+                // fullRepresentation is invisible - and fatal - at root scope
+                Component.onCompleted: {
+                    root.repPrepareRename = function(label) {
+                        renameField.text = label;
+                        renameField.select(0, label.length);
+                    };
+                    root.repPrepareClose = function(message) {
+                        closeText.text = message;
+                    };
+                }
 
                 RowLayout {
                     id: tabStrip
