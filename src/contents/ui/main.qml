@@ -191,6 +191,16 @@ PlasmoidItem {
         root.store.stat(last);
     }
 
+    // ------------------------------------------------------- idle auto roll-up
+    // "inactive" means nobody has touched this widget: a tab click, a rename,
+    // an edit session or a new file all count as activity, and the timer below
+    // keeps the clock alive while the note is being edited.
+    property real lastActiveMs: Date.now()
+
+    function markActive() {
+        root.lastActiveMs = Date.now();
+    }
+
     // ------------------------------------------------------------- tab actions
     // The actions live in a row under the tab bar instead of a popup menu: a
     // popup opened by an inactive desktop applet can be dismissed again before
@@ -520,6 +530,7 @@ PlasmoidItem {
                         pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
 
                         onTabPicked: function(slot) {
+                            root.markActive();
                             // rolling up hides the zen and "+" tabs, so picking a
                             // file tab is also how the strip grows back
                             if (panel.rolledUp) {
@@ -527,8 +538,12 @@ PlasmoidItem {
                             }
                             root.pickSlot(slot);
                         }
-                        onAddRequested: root.openSheet()
+                        onAddRequested: {
+                            root.markActive();
+                            root.openSheet();
+                        }
                         onActionsRequested: function(path) {
+                            root.markActive();
                             root.openTabActions(path);
                         }
                     }
@@ -554,7 +569,10 @@ PlasmoidItem {
                             verticalAlignment: Text.AlignVCenter
                         }
                         Accessible.name: panel.rolledUp ? "roll the panel down" : "roll the panel up"
-                        onClicked: Plasmoid.configuration.rolledUp = !Plasmoid.configuration.rolledUp
+                        onClicked: {
+                            root.markActive();
+                            Plasmoid.configuration.rolledUp = !Plasmoid.configuration.rolledUp;
+                        }
                     }
                 }
 
@@ -753,6 +771,28 @@ PlasmoidItem {
                         font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 2)
                     }
                 }
+
+                // ------------------------------------------------- auto roll-up
+                // The note folds itself away once the widget has been left alone
+                // for long enough; clicking any tab folds it back out again.
+                Timer {
+                    id: idleRollup
+                    interval: 15000
+                    repeat: true
+                    running: Plasmoid.configuration.autoRollup
+                        && Plasmoid.configuration.autoRollupSeconds > 0
+                    onTriggered: {
+                        // editing, or already folded away: the clock restarts
+                        if (note.editing || panel.rolledUp) {
+                            root.markActive();
+                            return;
+                        }
+                        const idleS = (Date.now() - root.lastActiveMs) / 1000;
+                        if (idleS >= Plasmoid.configuration.autoRollupSeconds) {
+                            Plasmoid.configuration.rolledUp = true;
+                        }
+                    }
+                }
             }
         }
         }
@@ -769,6 +809,7 @@ PlasmoidItem {
         pointSize: Plasmoid.configuration.fontSize
 
         onChosen: function(path, isNew) {
+            root.markActive();
             root.addFile(path, isNew);
         }
     }

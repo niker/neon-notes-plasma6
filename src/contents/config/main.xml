@@ -131,6 +131,18 @@
       <default>false</default>
     </entry>
 
+    <entry name="autoRollup" type="Bool">
+      <label>Fold the note away by itself when the widget has not been used.</label>
+      <default>false</default>
+    </entry>
+
+    <entry name="autoRollupSeconds" type="Int">
+      <label>Seconds without interaction before the panel rolls up.</label>
+      <default>300</default>
+      <minValue>15</minValue>
+      <maxValue>900</maxValue>
+    </entry>
+
     <entry name="watchIntervalMs" type="Int" hidden="true">
       <label>How often the open files are polled for external changes.</label>
       <default>1000</default>

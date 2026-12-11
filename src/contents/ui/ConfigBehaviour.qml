@@ -14,6 +14,8 @@ Kirigami.FormLayout {
     property alias cfg_gitUserName: userField.text
     property alias cfg_gitUserEmail: emailField.text
     property alias cfg_rollDirection: rollDirValue.value
+    property alias cfg_autoRollup: autoRollupCheck.checked
+    property alias cfg_autoRollupSeconds: autoRollupSpin.value
 
     // the config key is a string, so the combo maps its index through this holder
     QtObject {
@@ -114,10 +116,40 @@ Kirigami.FormLayout {
         }
     }
 
+    PlasmaComponents3.CheckBox {
+        id: autoRollupCheck
+        text: "Auto roll-up when inactive"
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        enabled: autoRollupCheck.checked
+        PlasmaComponents3.Label {
+            text: "After"
+        }
+        PlasmaComponents3.SpinBox {
+            id: autoRollupSpin
+            from: 15
+            to: 900
+            stepSize: 15
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+        }
+        PlasmaComponents3.Label {
+            text: "seconds without interaction (max 900)"
+        }
+    }
+
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Information
         text: "The roll-up button hides the note body and leaves only the tab strip visible. The space the widget occupies on the desktop does not change."
+    }
+
+    Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        visible: autoRollupCheck.checked
+        type: Kirigami.MessageType.Information
+        text: "Idle counting restarts on every tab click, rename and edit session; editing the text never rolls up by itself."
     }
 
     Kirigami.InlineMessage {
