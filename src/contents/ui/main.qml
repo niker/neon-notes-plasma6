@@ -71,8 +71,9 @@ PlasmoidItem {
     property var repSetHeading: null   // bridge into the view's setHeading()
     property var repPrepareRename: null // bridge into the rename row's field
     property var repPrepareClose: null  // bridge into the close row's label
+    property var repRenameGet: null     // bridge that reads the rename field
     property string tabActionPath: "" // the tab the inline actions are about
-    property string tabMode: ""       // "", "actions", "rename", "close"
+    property string tabMode: ""       // "", "edit", "confirm"
 
     // the answer to the folder probe decides where the dialog opens
     property Connections dirProbe: Connections {
@@ -195,12 +196,11 @@ PlasmoidItem {
     // popup opened by an inactive desktop applet can be dismissed again before
     // it is ever drawn, while the strip itself is always painted.
     function openTabActions(path) {
-        if (root.tabMode === "actions" && root.tabActionPath === path) {
+        if (root.tabMode.length > 0 && root.tabActionPath === path) {
             root.dismissTabActions();
             return;
         }
-        root.tabActionPath = path;
-        root.tabMode = "actions";
+        root.beginRename(path);
     }
 
     function dismissTabActions() {
@@ -212,15 +212,23 @@ PlasmoidItem {
         root.tabActionPath = path;
         const stored = root.tabLabels[path] === undefined ? "" : String(root.tabLabels[path]);
         const label = stored.length > 0 ? stored : root.baseName(path);
-        root.tabMode = "rename";
+        root.tabMode = "edit";
         if (root.repPrepareRename !== null) {
             root.repPrepareRename(label);
         }
     }
 
+    // the field lives inside fullRepresentation, where the root cannot see its
+    // id, so the row hands the text over through a bridge function
+    function commitRename() {
+        const raw = root.repRenameGet === null ? "" : root.repRenameGet();
+        root.applyRename(raw);
+    }
+
     function applyRename(rawLabel) {
         const path = root.tabActionPath;
-        const label = String(rawLabel).trim();
+        // PlasmaComponents3.TextField has no maxLength, so the cap lives here
+        const label = String(rawLabel).trim().slice(0, 32);
         root.dismissTabActions();
         if (path.length === 0 || label.length === 0) {
             return;
@@ -240,10 +248,13 @@ PlasmoidItem {
 
     function beginClose(path) {
         root.tabActionPath = path;
-        root.tabMode = "close";
+        root.tabMode = "confirm";
         if (root.repPrepareClose !== null) {
-            root.repPrepareClose("close the tab \u201c" + root.baseName(path)
-                + "\u201d? the file stays on disk and in git.");
+            const stored = root.tabLabels[path] === undefined
+                ? "" : String(root.tabLabels[path]);
+            const label = stored.length > 0 ? stored : root.baseName(path);
+            // a tab goes away, the file never does, and the row says exactly that
+            root.repPrepareClose("Remove '" + label + "', keep source file.");
         }
     }
 
@@ -472,6 +483,9 @@ PlasmoidItem {
                     root.repPrepareClose = function(message) {
                         closeText.text = message;
                     };
+                    root.repRenameGet = function() {
+                        return renameField.text;
+                    };
                 }
 
                 RowLayout {
@@ -526,58 +540,18 @@ PlasmoidItem {
                 }
 
                 // ------------------------------------ inline tab action rows
+                // one row, two states: right-clicking a tab drops straight into
+                // naming it, and Remove flips the same row into a confirmation.
+                // Nothing in here ever deletes a file.
                 RowLayout {
-                    id: actionRow
+                    id: tabRow
                     Layout.fillWidth: true
-                    visible: root.tabMode === "actions"
+                    visible: root.tabMode.length > 0
                     spacing: Kirigami.Units.smallSpacing
 
                     PlasmaComponents3.Label {
-                        text: tabBar.labelFor(root.tabActionPath)
-                        color: root.accent
-                        font.family: root.mono
-                        font.bold: true
-                        font.letterSpacing: 1
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        elide: Text.ElideRight
-                        Layout.maximumWidth: Kirigami.Units.gridUnit * 10
-                    }
-
-                    PlasmaComponents3.Button {
-                        text: "rename"
-                        font.family: root.mono
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        onClicked: root.beginRename(root.tabActionPath)
-                    }
-
-                    PlasmaComponents3.Button {
-                        text: "close tab"
-                        font.family: root.mono
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        onClicked: root.beginClose(root.tabActionPath)
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    PlasmaComponents3.Button {
-                        flat: true
-                        text: "\u2715"
-                        font.family: root.mono
-                        Accessible.name: "dismiss"
-                        onClicked: root.dismissTabActions()
-                    }
-                }
-
-                RowLayout {
-                    id: renameRow
-                    Layout.fillWidth: true
-                    visible: root.tabMode === "rename"
-                    spacing: Kirigami.Units.smallSpacing
-
-                    PlasmaComponents3.Label {
-                        text: "name \u2192 \u201cheading\u201d line"
+                        visible: root.tabMode === "edit"
+                        text: "name"
                         color: root.alpha(root.body, 0.45)
                         font.family: root.mono
                         font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 3)
@@ -585,26 +559,65 @@ PlasmoidItem {
 
                     PlasmaComponents3.TextField {
                         id: renameField
+                        visible: root.tabMode === "edit"
                         Layout.fillWidth: true
                         color: root.body
                         font.family: root.mono
                         font.pointSize: Plasmoid.configuration.fontSize
-                        onAccepted: root.applyRename(text)
+                        onAccepted: root.commitRename()
                         Keys.onEscapePressed: root.dismissTabActions()
                     }
 
                     PlasmaComponents3.Button {
-                        text: "save"
+                        visible: root.tabMode === "edit"
+                        text: "Rename"
                         font.family: root.mono
                         font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        onClicked: root.applyRename(renameField.text)
+                        onClicked: root.commitRename()
                     }
 
                     PlasmaComponents3.Button {
+                        visible: root.tabMode === "edit"
+                        text: "Remove"
+                        font.family: root.mono
+                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+                        onClicked: root.beginClose(root.tabActionPath)
+                    }
+
+                    PlasmaComponents3.Button {
+                        visible: root.tabMode === "edit"
                         flat: true
                         text: "\u2715"
                         font.family: root.mono
-                        Accessible.name: "cancel rename"
+                        Accessible.name: "dismiss"
+                        onClicked: root.dismissTabActions()
+                    }
+
+                    PlasmaComponents3.Label {
+                        id: closeText
+                        visible: root.tabMode === "confirm"
+                        Layout.fillWidth: true
+                        text: "Remove this tab?"
+                        elide: Text.ElideRight
+                        color: root.body
+                        font.family: root.mono
+                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+                    }
+
+                    PlasmaComponents3.Button {
+                        visible: root.tabMode === "confirm"
+                        text: "Remove"
+                        font.family: root.mono
+                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+                        onClicked: root.applyClose()
+                    }
+
+                    PlasmaComponents3.Button {
+                        visible: root.tabMode === "confirm"
+                        flat: true
+                        text: "Cancel"
+                        font.family: root.mono
+                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
                         onClicked: root.dismissTabActions()
                     }
 
@@ -614,7 +627,7 @@ PlasmoidItem {
                         id: renameFocus
                         interval: 120
                         repeat: true
-                        running: renameRow.visible
+                        running: root.tabMode === "edit"
                         onTriggered: {
                             if (renameField.activeFocus) {
                                 renameFocus.stop();
@@ -622,37 +635,6 @@ PlasmoidItem {
                                 renameField.forceActiveFocus();
                             }
                         }
-                    }
-                }
-
-                RowLayout {
-                    id: closeRow
-                    Layout.fillWidth: true
-                    visible: root.tabMode === "close"
-                    spacing: Kirigami.Units.smallSpacing
-
-                    PlasmaComponents3.Label {
-                        id: closeText
-                        Layout.fillWidth: true
-                        text: "close this tab?"
-                        elide: Text.ElideRight
-                        color: root.body
-                        font.family: root.mono
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                    }
-
-                    PlasmaComponents3.Button {
-                        text: "keep it"
-                        font.family: root.mono
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        onClicked: root.dismissTabActions()
-                    }
-
-                    PlasmaComponents3.Button {
-                        text: "close tab"
-                        font.family: root.mono
-                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                        onClicked: root.applyClose()
                     }
                 }
 

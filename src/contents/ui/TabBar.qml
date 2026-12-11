@@ -72,11 +72,10 @@ RowLayout {
             label: bar.labelFor(tabPath)
             tip: tabPath
             active: bar.activeSlot === fileTab.slotOf
-            showMore: bar.activeSlot === fileTab.slotOf
 
             onClicked: bar.tabPicked(fileTab.slotOf)
+            // the right button is the only way in: a tab carries no glyph
             onRightClicked: bar.actionsRequested(fileTab.tabPath)
-            onMoreClicked: bar.actionsRequested(fileTab.tabPath)
         }
     }
 
@@ -99,11 +98,9 @@ RowLayout {
         property string label: ""
         property string tip: ""
         property bool active: false
-        property bool showMore: false
 
         signal clicked()
         signal rightClicked()
-        signal moreClicked()
 
         Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
         Layout.minimumWidth: Kirigami.Units.gridUnit
@@ -111,8 +108,7 @@ RowLayout {
         // a Rectangle has no implicit size, so the row layout would otherwise
         // give every tab zero width and the labels would vanish
         Layout.preferredWidth: Math.max(Layout.minimumWidth,
-            tabLabel.implicitWidth + 2 * Kirigami.Units.smallSpacing
-            + (tab.showMore ? moreButton.width + Kirigami.Units.smallSpacing : 0))
+            tabLabel.implicitWidth + 2 * Kirigami.Units.smallSpacing)
         radius: 2
         color: hover.hovered || tab.active
             ? Qt.alpha(bar.accent, tab.active ? 0.16 : 0.08)
@@ -122,7 +118,7 @@ RowLayout {
         PlasmaComponents3.Label {
             id: tabLabel
             anchors.left: parent.left
-            anchors.right: tab.showMore ? moreButton.left : parent.right
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Kirigami.Units.smallSpacing
             anchors.rightMargin: Kirigami.Units.smallSpacing
@@ -170,39 +166,5 @@ RowLayout {
             }
         }
 
-        // Popups are unreliable from a desktop applet, so the selected tab
-        // carries its own actions button; it is declared after the MouseArea so
-        // that it stays on top and keeps its clicks. Right button still falls
-        // through to the MouseArea below.
-        Rectangle {
-            id: moreButton
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.rightMargin: Kirigami.Units.smallSpacing / 2
-            width: moreGlyph.implicitWidth + Kirigami.Units.smallSpacing
-            height: moreGlyph.implicitHeight + Kirigami.Units.smallSpacing
-            visible: tab.showMore
-            radius: 2
-            color: moreHover.pressed ? Qt.alpha(bar.accent, 0.35)
-                : moreHover.hovered ? Qt.alpha(bar.accent, 0.18) : "transparent"
-
-            PlasmaComponents3.Label {
-                id: moreGlyph
-                anchors.centerIn: parent
-                text: "\u22EF"
-                color: bar.fg
-                font.family: bar.family
-                font.pointSize: Math.max(8, bar.pointSize - 1)
-            }
-
-            HoverHandler {
-                id: moreHover
-                cursorShape: Qt.PointingHandCursor
-            }
-
-            TapHandler {
-                onTapped: tab.moreClicked()
-            }
-        }
     }
 }
