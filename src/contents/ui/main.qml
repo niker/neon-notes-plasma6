@@ -169,7 +169,7 @@ PlasmoidItem {
             return;
         }
         if (path === root.currentPath) {
-            note.replaceText(MD.setHeadingLabel(note.text, label));
+            note.setHeading(label);
             root.setLabel(path, label);
             root.gitDirty = true;
             return;
@@ -664,7 +664,7 @@ PlasmoidItem {
         interval: 400
         onTriggered: {
             if (root.currentPath.length > 0) {
-                root.setLabel(root.currentPath, MD.headingLabel(note.text));
+                root.setLabel(root.currentPath, note.heading);
             }
         }
     }

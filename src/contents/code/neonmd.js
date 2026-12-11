@@ -8,8 +8,12 @@
 // block elements, because Qt's rich text layout adds unpredictable paragraph
 // spacing while spans keep the tight terminal rhythm.
 //
-// Checkboxes become links ("todo:<n>") so a read-only Text item can toggle them
-// through onLinkActivated; n is the ordinal of the checkbox in document order.
+// Checkboxes become links so a read-only Text item can toggle them without any
+// editor involved. The href carries the state to write ("todo-set:<n>:<0|1>")
+// rather than the intent to flip, which makes applying a click idempotent: if
+// both the built-in link handler and our own tap handler deliver the same
+// press, the checkbox still ends up in one state instead of flipping twice.
+// n is the ordinal of the checkbox in document order.
 
 function esc(s) {
     const t = String(s);
@@ -138,7 +142,8 @@ function toHtml(text, th) {
                 ? '<span style="text-decoration:line-through; color:' + dim + ';">' + body + "</span>"
                 : body;
             out.push(nbsp(task[1].length)
-                + '<a href="todo:' + idx + '"><span style="text-decoration:none; color:'
+                + '<a href="todo-set:' + idx + ':' + (done ? "0" : "1")
+                + '"><span style="text-decoration:none; color:'
                 + (done ? dim : accent) + ';">' + box + "</span></a>\u00a0" + shown);
             continue;
         }
@@ -167,6 +172,24 @@ function todoCount(text) {
         ++n;
     }
     return n;
+}
+
+// writes the nth checkbox to a known state (done true/false); idempotent
+function setTodo(text, n, done) {
+    const lines = String(text).split("\n");
+    let seen = 0;
+    for (let i = 0; i < lines.length; ++i) {
+        const m = /^(\s*[-*+]\s+\[)( |x|X)(\].*)$/.exec(lines[i]);
+        if (m === null) {
+            continue;
+        }
+        if (seen === n) {
+            lines[i] = m[1] + (done ? "x" : " ") + m[3];
+            break;
+        }
+        ++seen;
+    }
+    return lines.join("\n");
 }
 
 // flips the nth checkbox and returns the whole new document text
