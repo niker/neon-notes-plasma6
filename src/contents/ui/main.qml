@@ -159,6 +159,7 @@ PlasmoidItem {
                     store: root.store
                     path: root.currentPath
                     fg: root.body
+                    backdrop: root.backdrop
                     accent: root.accent
                     family: root.mono
                     pointSize: Plasmoid.configuration.fontSize

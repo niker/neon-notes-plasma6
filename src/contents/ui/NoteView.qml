@@ -12,6 +12,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
+import "../code/neonmd.js" as MD
+
 Item {
     id: view
 
@@ -25,8 +27,53 @@ Item {
     property bool boldText: false
     property int watchMs: 1000
 
-    // rendered view arrives in a later step; the plain editor is always there
-    property bool rich: false
+    // rendered view is the default; the plain editor is one click away
+    property bool rich: true
+
+    // colours for the html the markdown converter produces
+    function hex(c) {
+        function part(v) {
+            const s = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16);
+            return s.length < 2 ? "0" + s : s;
+        }
+        return "#" + part(c.r) + part(c.g) + part(c.b);
+    }
+
+    function mix(a, b, t) {
+        return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t,
+            a.b * (1 - t) + b.b * t, 1.0);
+    }
+
+    readonly property var theme: ({
+        accent: hex(view.accent),
+        dim: hex(mix(view.fg, view.backdrop, 0.55)),
+        codeBg: hex(mix(view.backdrop, view.fg, 0.07))
+    })
+
+    // a click on the rendered text: checkboxes toggle, links open outside
+    function handleLink(link) {
+        const l = String(link);
+        if (l.indexOf("todo:") === 0) {
+            const n = parseInt(l.substring(5), 10);
+            if (isNaN(n)) {
+                return;
+            }
+            view.applying = true;
+            edit.text = MD.toggleTodo(edit.text, n);
+            view.applying = false;
+            view.dirty = true;
+            view.saveNow();
+            return;
+        }
+        if (/^(https?|mailto|file):\/\//.test(l) || l.indexOf("mailto:") === 0) {
+            const e = view.store.exec;
+            if (e) {
+                e.run("/usr/bin/xdg-open " + view.store.shq(l) + " >/dev/null 2>&1");
+            }
+        }
+    }
+
+    property color backdrop: "#060A0F"
 
     signal saved(string path)
     signal externallyChanged(string path)
@@ -121,10 +168,38 @@ Item {
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
 
+        // rendered markdown
+        PlasmaComponents3.ScrollView {
+            id: richScroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: view.rich
+            clip: true
+
+            Text {
+                id: richText
+                width: richScroll.viewport.width - 2 * Kirigami.Units.smallSpacing
+                textFormat: Text.RichText
+                text: MD.toHtml(edit.text, view.theme)
+                color: view.fg
+                linkColor: view.accent
+                font.family: view.family
+                font.pointSize: view.pointSize
+                font.bold: view.boldText
+                wrapMode: TextEdit.Wrap
+
+                onLinkActivated: function(link) {
+                    view.handleLink(link);
+                }
+            }
+        }
+
+        // markdown source
         PlasmaComponents3.ScrollView {
             id: scroller
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: !view.rich
             clip: true
 
             PlasmaComponents3.TextArea {
@@ -176,6 +251,31 @@ Item {
             font.pointSize: Math.max(7, view.pointSize - 3)
             font.letterSpacing: 1
             visible: text.length > 0
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                text: view.rich ? "read" : "edit"
+                color: Qt.alpha(view.accent, 0.8)
+                font.family: view.family
+                font.pointSize: Math.max(7, view.pointSize - 3)
+                font.letterSpacing: 1
+            }
+
+            PlasmaComponents3.ToolButton {
+                text: view.rich ? "\u270E" : "\u25B6"
+                font.family: view.family
+                font.pointSize: Math.max(9, view.pointSize - 1)
+                onClicked: {
+                    view.rich = !view.rich;
+                    if (!view.rich) {
+                        edit.forceActiveFocus();
+                    }
+                }
+            }
         }
     }
 

@@ -47,3 +47,18 @@ actually done, verified and pending. Source repo: this folder (git, branch main)
                         # atomic swap, chown niker, then restart plasmashell (desktop flashes)
 ./install.sh --no-restart --dry-run
 ```
+
+## Verified facts added during steps 2-3
+
+- `Qt.btoa`/`Qt.atob` are UTF-8 based: `Qt.btoa("héllo") == "aMOpbGxv"`, and
+  `printf %s <b64> | base64 -d > file` writes correct UTF-8 (checked with `od -An -tx1`).
+- XHR GET on `file://` **without** `QML_XHR_ALLOW_FILE_READ` never calls any
+  callback (not even onerror) - it hangs silently. FileStore therefore has a
+  350 ms guard timer that switches a pending read to the data engine.
+- With the env var set, XHR GET returns status 200 and the full text (probed).
+- QML parser rejects the identifier `byte` ("Expected token `identifier'");
+  PlasmaComponents3.TextArea has no `lineHeight`, QtQuick.Text has no
+  `textInteractionFlags` (linkActivated works without it), and rich `Text`
+  plain text is the attached property `Text.plainText(item)`, not `item.plainText`.
+- markdown converter probes green: 3 todos found, nth toggle both directions,
+  nested list indent, rename/rewrite/strip of the "> label" first line.
