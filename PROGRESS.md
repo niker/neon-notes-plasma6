@@ -62,3 +62,22 @@ actually done, verified and pending. Source repo: this folder (git, branch main)
   plain text is the attached property `Text.plainText(item)`, not `item.plainText`.
 - markdown converter probes green: 3 todos found, nth toggle both directions,
   nested list indent, rename/rewrite/strip of the "> label" first line.
+
+## step 4 + 5: tabs, add dialog, git bootstrap, autosave commits (DONE)
+
+- main.qml rewritten: TabBar in the header, per-tab labels from the "> heading"
+  line (live for the visible file, re-read every 10s for the others), zen/eye tab
+  fades the panel to zenOpacity and shows an empty pane, "+" tab and the empty
+  state both open AddFileSheet, in-panel rename and close-confirm overlays
+  (close never deletes), last tab remembered in Plasmoid.configuration.activeTab.
+- add flow: mkdir -p -> seed "> name\n\n- [ ] first task\n" for new files ->
+  git.adopt(); existing files go straight to git.adopt().
+- autosave commits: repeating timer every commitIntervalMinutes, commits only if
+  something was written since the last flush, one commit per folder, optional
+  autoPush (default off). Manual writes from rename/seed also mark it dirty.
+- runtime smoke test probe/probe_step4.qml (offscreen): read -> adopt -> git log
+  verified, repo created in /tmp/neonstep4 with the neon-notes author identity.
+- fix: Plasma ScrollView has no `viewport` member (TypeError) and the QQC2
+  attached `ScrollView.viewport` name is not in scope through the PC3 alias;
+  content width now comes from ScrollView.availableWidth.
+- all qml lint clean.

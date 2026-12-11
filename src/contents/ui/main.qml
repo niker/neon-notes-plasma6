@@ -1,3 +1,10 @@
+// Neon Notes - a markdown sticky note that lives in a git repo.
+//
+// The applet keeps a list of open files (tab order) in the configuration, one
+// NoteView that shows whichever tab is selected, and a git layer that adopts
+// every file it is given. There is no process or file API in QML, so all disk
+// and git traffic goes through FileStore/Exec, which drive the Plasma
+// "executable" data engine one shell command at a time.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -6,6 +13,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.plasmoid
+
+import "../code/neonmd.js" as MD
 
 PlasmoidItem {
     id: root
@@ -24,14 +33,39 @@ PlasmoidItem {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
-    // runtime state; activeSlot is display independent: 0 = nothing shown
-    // (the eye/zen view), 1..n = the n-th entry of `tabs`
+    // ---------------------------------------------------------------- state
+    // activeSlot is display independent: 0 = nothing shown (the eye/zen view),
+    // 1..n = the n-th entry of `tabs`
     property int activeSlot: 0
     property string statusText: ""
+
+    // path -> label taken from the "> heading" first line, "" when there is none
+    property var tabLabels: ({})
+
+    // folder of the last dialog, plus $HOME as its fallback
+    property string homeDir: ""
+    property string lastDir: ""
+
+    // git bookkeeping: text that changed since the last commit attempt
+    property bool gitDirty: false
+    property int gitBusy: 0
+
+    // short lived flows
+    property var pendingRename: null   // { path, label } waiting for a read
+    property var renameWrites: ({})    // paths whose rename write is in flight
+    property string pendingSeed: ""    // new file written, waiting to be adopted
 
     // ------------------------------------------------------------ io plumbing
     property Exec exec: Exec {}
     property FileStore store: FileStore { exec: root.exec }
+    property GitCtl git: GitCtl {
+        store: root.store
+        authorName: Plasmoid.configuration.gitUserName
+        authorEmail: Plasmoid.configuration.gitUserEmail
+        onActivity: function(text) {
+            root.statusText = text;
+        }
+    }
 
     // absolute paths of the open files, in tab order
     readonly property var tabs: {
@@ -48,9 +82,217 @@ PlasmoidItem {
         : ""
 
     onTabsChanged: {
-        if (root.activeSlot > tabs.length) {
-            root.activeSlot = tabs.length;
+        if (root.activeSlot > root.tabs.length) {
+            root.activeSlot = root.tabs.length;
         }
+        root.refreshLabels();
+    }
+    onActiveSlotChanged: Plasmoid.configuration.activeTab = root.activeSlot
+
+    // ---------------------------------------------------------------- helpers
+    function pathList() {
+        return root.tabs.map(function(p) {
+            return String(p);
+        });
+    }
+
+    function setFiles(list) {
+        Plasmoid.configuration.files = JSON.stringify(list);
+    }
+
+    function dirOf(path) {
+        const p = String(path);
+        const i = p.lastIndexOf("/");
+        return i > 0 ? p.substring(0, i) : "";
+    }
+
+    function baseName(path) {
+        const name = String(path).substring(String(path).lastIndexOf("/") + 1);
+        return name.replace(/\.(md|markdown|txt)$/i, "");
+    }
+
+    function pickSlot(slot) {
+        let s = Math.round(Number(slot));
+        if (isNaN(s)) {
+            return;
+        }
+        if (Plasmoid.configuration.hideZenTab && s === 0) {
+            s = 1;
+        }
+        root.activeSlot = Math.max(0, Math.min(s, root.tabs.length));
+    }
+
+    // the label map is replaced wholesale so the tab bar sees a real change
+    function setLabel(path, label) {
+        const cur = root.tabLabels[path] === undefined ? "" : String(root.tabLabels[path]);
+        if (cur === String(label)) {
+            return;
+        }
+        const next = {};
+        for (const key in root.tabLabels) {
+            next[key] = root.tabLabels[key];
+        }
+        next[path] = label;
+        root.tabLabels = next;
+    }
+
+    // headings of the tabs we are not looking at come from disk
+    function refreshLabels() {
+        for (let i = 0; i < root.tabs.length; ++i) {
+            const p = String(root.tabs[i]);
+            if (p !== root.currentPath) {
+                root.store.read(p);
+            }
+        }
+    }
+
+    function openSheet() {
+        sheet.open(root.lastDir.length > 0 ? root.lastDir : root.homeDir);
+    }
+
+    // ------------------------------------------------------------- tab actions
+    function beginRename(path) {
+        renameBox.path = path;
+        const stored = root.tabLabels[path] === undefined ? "" : String(root.tabLabels[path]);
+        renameField.text = stored.length > 0 ? stored : root.baseName(path);
+        renameBox.visible = true;
+        renameField.forceActiveFocus();
+        renameField.select(0, renameField.text.length);
+    }
+
+    function applyRename(rawLabel) {
+        const path = renameBox.path;
+        const label = String(rawLabel).trim();
+        renameBox.visible = false;
+        renameBox.path = "";
+        if (path.length === 0 || label.length === 0) {
+            return;
+        }
+        if (path === root.currentPath) {
+            note.replaceText(MD.setHeadingLabel(note.text, label));
+            root.setLabel(path, label);
+            root.gitDirty = true;
+            return;
+        }
+        // not the visible file: read it, rewrite its first line, write it back
+        root.pendingRename = { path: path, label: label };
+        root.store.read(path);
+    }
+
+    function beginClose(path) {
+        closeBox.path = path;
+        closeText.text = "close this tab?\n" + root.baseName(path)
+            + " stays on disk and in git.";
+        closeBox.visible = true;
+    }
+
+    // closing a tab never touches the file
+    function applyClose() {
+        const path = closeBox.path;
+        closeBox.visible = false;
+        closeBox.path = "";
+        const list = root.pathList();
+        const idx = list.indexOf(path);
+        if (idx < 0) {
+            return;
+        }
+        list.splice(idx, 1);
+        const slot = idx + 1;
+        const next = {};
+        for (const key in root.tabLabels) {
+            if (key !== path) {
+                next[key] = root.tabLabels[key];
+            }
+        }
+        root.tabLabels = next;
+
+        root.setFiles(list);
+        if (root.activeSlot === slot) {
+            root.activeSlot = Math.min(slot, list.length);
+        } else if (root.activeSlot > slot) {
+            root.activeSlot = root.activeSlot - 1;
+        }
+        root.statusText = "tab closed";
+    }
+
+    // the add dialog hands back a path; everything else follows from here
+    function addFile(path, isNew) {
+        path = String(path);
+        if (path.length === 0) {
+            return;
+        }
+        const dir = root.dirOf(path);
+        root.lastDir = dir;
+
+        const list = root.pathList();
+        if (list.indexOf(path) < 0) {
+            list.push(path);
+            root.setFiles(list);
+        }
+        root.activeSlot = list.indexOf(path) + 1;
+        root.store.read(path);
+
+        if (!isNew) {
+            root.git.adopt(dir, path, false, function(ok, msg) {
+                root.statusText = "git: " + msg;
+            });
+            return;
+        }
+
+        // a brand new note gets a heading and one open task to start from
+        const seed = "> " + root.baseName(path) + "\n\n- [ ] first task\n";
+        root.pendingSeed = path;
+        root.store.dispatch("/bin/mkdir -p " + root.store.shq(dir),
+            function(stdout, stderr, rc) {
+                if (rc !== 0) {
+                    root.pendingSeed = "";
+                    root.statusText = "cannot create folder";
+                    return;
+                }
+                root.store.write(path, seed);
+            });
+    }
+
+    // ------------------------------------------------------------------- git
+    // one commit per folder that holds open files, only when something changed
+    function flushCommits() {
+        if (root.gitBusy > 0) {
+            return;
+        }
+        const dirs = {};
+        for (let i = 0; i < root.tabs.length; ++i) {
+            const p = String(root.tabs[i]);
+            const d = root.dirOf(p);
+            if (d.length === 0) {
+                continue;
+            }
+            if (dirs[d] === undefined) {
+                dirs[d] = [];
+            }
+            dirs[d].push(p);
+        }
+        const keys = Object.keys(dirs);
+        if (keys.length === 0) {
+            return;
+        }
+        root.gitDirty = false;
+        root.gitBusy = keys.length;
+        for (let k = 0; k < keys.length; ++k) {
+            const dir = keys[k];
+            root.git.commit(dir, dirs[dir], root.git.stamp("autosave"), function(ok) {
+                if (ok && Plasmoid.configuration.autoPush) {
+                    root.git.push(dir, function() {
+                        root.finishFlush();
+                    });
+                    return;
+                }
+                root.finishFlush();
+            });
+        }
+    }
+
+    function finishFlush() {
+        root.gitBusy = Math.max(0, root.gitBusy - 1);
     }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -61,16 +303,17 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: panel
 
-        // the eye/zen tab will drive this; normal opacity comes from config
-        property real targetOpacity: Plasmoid.configuration.bgOpacity
+        // the eye tab fades the panel back; normal tabs use the configured value
+        property real targetOpacity: (root.activeSlot === 0 && !Plasmoid.configuration.hideZenTab)
+            ? Plasmoid.configuration.zenOpacity : Plasmoid.configuration.bgOpacity
 
         Rectangle {
             id: frame
             anchors.fill: parent
             radius: 3
-            color: alpha(root.backdrop, panel.targetOpacity)
+            color: root.alpha(root.backdrop, panel.targetOpacity)
             border.width: 1
-            border.color: alpha(root.accent, 0.55)
+            border.color: root.alpha(root.accent, 0.55)
             Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
         }
 
@@ -112,30 +355,43 @@ PlasmoidItem {
             anchors.margins: Kirigami.Units.largeSpacing
             spacing: 0
 
-            // ------------------------------------------------------ header
+            // ------------------------------------------------------ tab strip
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
+                spacing: Kirigami.Units.smallSpacing
 
-                PlasmaComponents3.Label {
-                    text: "NEON NOTES"
-                    color: root.accent
-                    font.family: root.mono
-                    font.bold: true
-                    font.letterSpacing: 2
-                    font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
-                }
-
-                Item {
+                TabBar {
+                    id: tabBar
                     Layout.fillWidth: true
+                    paths: root.tabs
+                    labels: root.tabLabels
+                    activeSlot: root.activeSlot
+                    showZen: !Plasmoid.configuration.hideZenTab
+                    accent: root.accent
+                    fg: root.body
+                    family: root.mono
+                    pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+
+                    onTabPicked: function(slot) {
+                        root.pickSlot(slot);
+                    }
+                    onAddRequested: root.openSheet()
+                    onRenameRequested: function(path) {
+                        root.beginRename(path);
+                    }
+                    onCloseRequested: function(path) {
+                        root.beginClose(path);
+                    }
                 }
 
                 PlasmaComponents3.Label {
+                    Layout.preferredWidth: implicitContentWidth
                     text: root.statusText
                     color: root.alpha(root.body, 0.45)
                     font.family: root.mono
                     font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 3)
                     font.letterSpacing: 1
+                    visible: text.length > 0
                 }
             }
 
@@ -168,22 +424,25 @@ PlasmoidItem {
 
                     onSaved: root.statusText = "saved"
                     onExternallyChanged: root.statusText = "external edit"
+                    onTextChanged: labelTimer.restart()
                 }
 
+                // the zen tab shows nothing at all; only a widget with no
+                // files at all asks to be given one
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: Kirigami.Units.largeSpacing
-                    visible: root.currentPath.length === 0
+                    visible: root.tabs.length === 0
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         width: Kirigami.Units.gridUnit * 3
                         height: Kirigami.Units.gridUnit * 3
                         radius: 3
-                        color: alphaHover ? root.alpha(root.accent, 0.18) : "transparent"
+                        color: hover.pressed ? root.alpha(root.accent, 0.28)
+                            : hover.hovered ? root.alpha(root.accent, 0.18) : "transparent"
                         border.width: 1
                         border.color: root.alpha(root.accent, 0.7)
-                        property bool alphaHover: hover.hovered
 
                         PlasmaComponents3.Label {
                             anchors.centerIn: parent
@@ -197,6 +456,10 @@ PlasmoidItem {
                         HoverHandler {
                             id: hover
                             cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped: root.openSheet()
                         }
                     }
 
@@ -218,6 +481,234 @@ PlasmoidItem {
                 }
             }
         }
+
+        // ------------------------------------------------- rename confirmation
+        Rectangle {
+            id: renameBox
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 2 * Kirigami.Units.largeSpacing,
+                Kirigami.Units.gridUnit * 20)
+            height: renameCol.implicitHeight + 2 * Kirigami.Units.largeSpacing
+            visible: false
+            color: root.alpha(root.backdrop, 0.97)
+            border.width: 1
+            border.color: root.alpha(root.accent, 0.7)
+            radius: 3
+
+            property string path: ""
+
+            ColumnLayout {
+                id: renameCol
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                PlasmaComponents3.Label {
+                    text: "rename tab"
+                    color: root.accent
+                    font.family: root.mono
+                    font.bold: true
+                    font.letterSpacing: 2
+                    font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+                }
+
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: "written as \"> heading\" on the first line"
+                    wrapMode: Text.WordWrap
+                    color: root.alpha(root.body, 0.45)
+                    font.family: root.mono
+                    font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 3)
+                }
+
+                PlasmaComponents3.TextField {
+                    id: renameField
+                    Layout.fillWidth: true
+                    color: root.body
+                    font.family: root.mono
+                    font.pointSize: Plasmoid.configuration.fontSize
+                    onAccepted: root.applyRename(text)
+                }
+
+                RowLayout {
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    PlasmaComponents3.Button {
+                        text: "cancel"
+                        font.family: root.mono
+                        onClicked: renameBox.visible = false
+                    }
+                    PlasmaComponents3.Button {
+                        text: "save"
+                        font.family: root.mono
+                        onClicked: root.applyRename(renameField.text)
+                    }
+                }
+            }
+        }
+
+        // --------------------------------------------------- close confirmation
+        Rectangle {
+            id: closeBox
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 2 * Kirigami.Units.largeSpacing,
+                Kirigami.Units.gridUnit * 20)
+            height: closeCol.implicitHeight + 2 * Kirigami.Units.largeSpacing
+            visible: false
+            color: root.alpha(root.backdrop, 0.97)
+            border.width: 1
+            border.color: root.alpha(root.accent, 0.7)
+            radius: 3
+
+            property string path: ""
+
+            ColumnLayout {
+                id: closeCol
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                PlasmaComponents3.Label {
+                    id: closeText
+                    Layout.fillWidth: true
+                    text: "close this tab?"
+                    wrapMode: Text.WordWrap
+                    color: root.body
+                    font.family: root.mono
+                    font.pointSize: Plasmoid.configuration.fontSize
+                }
+
+                RowLayout {
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    PlasmaComponents3.Button {
+                        text: "cancel"
+                        font.family: root.mono
+                        onClicked: closeBox.visible = false
+                    }
+                    PlasmaComponents3.Button {
+                        text: "close tab"
+                        font.family: root.mono
+                        onClicked: root.applyClose()
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ add a file
+    AddFileSheet {
+        id: sheet
+        git: root.git
+        accent: root.accent
+        fg: root.body
+        backdrop: root.backdrop
+        family: root.mono
+        pointSize: Plasmoid.configuration.fontSize
+
+        onChosen: function(path, isNew) {
+            root.addFile(path, isNew);
+        }
+    }
+
+    // ------------------------------------------------------------- io signals
+    Connections {
+        target: root.store
+
+        function onFileRead(p, ok, text) {
+            p = String(p);
+            if (root.pendingRename !== null && root.pendingRename.path === p) {
+                const label = root.pendingRename.label;
+                root.pendingRename = null;
+                if (!ok) {
+                    root.statusText = "cannot rename: unreadable";
+                    return;
+                }
+                root.renameWrites[p] = true;
+                root.store.write(p, MD.setHeadingLabel(text, label));
+                return;
+            }
+            if (ok && root.pathList().indexOf(p) >= 0) {
+                root.setLabel(p, MD.headingLabel(text));
+            }
+        }
+
+        function onFileWritten(p, ok, error) {
+            p = String(p);
+            if (!ok) {
+                return;
+            }
+            if (root.renameWrites[p] === true) {
+                delete root.renameWrites[p];
+                root.store.read(p);
+            }
+            if (root.pathList().indexOf(p) >= 0) {
+                root.gitDirty = true;
+            }
+            if (root.pendingSeed === p) {
+                root.pendingSeed = "";
+                root.git.adopt(root.dirOf(p), p, true, function(gok, msg) {
+                    root.statusText = "git: " + msg;
+                });
+            }
+        }
+    }
+
+    // the tab of the file being typed in follows its "> heading" line
+    Timer {
+        id: labelTimer
+        interval: 400
+        onTriggered: {
+            if (root.currentPath.length > 0) {
+                root.setLabel(root.currentPath, MD.headingLabel(note.text));
+            }
+        }
+    }
+
+    // headings of the other tabs are re-read from disk, in case they changed
+    Timer {
+        id: labelPoll
+        interval: 10000
+        repeat: true
+        running: root.tabs.length > 1
+        onTriggered: root.refreshLabels()
+    }
+
+    Timer {
+        id: commitTimer
+        interval: Math.max(1, Plasmoid.configuration.commitIntervalMinutes) * 60000
+        repeat: true
+        running: Plasmoid.configuration.autoCommit && root.tabs.length > 0
+        onTriggered: {
+            if (root.gitDirty) {
+                root.flushCommits();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        let slot = Number(Plasmoid.configuration.activeTab);
+        if (isNaN(slot)) {
+            slot = 0;
+        }
+        slot = Math.max(0, Math.min(Math.round(slot), root.tabs.length));
+        if (Plasmoid.configuration.hideZenTab && slot === 0 && root.tabs.length > 0) {
+            slot = 1;
+        }
+        root.activeSlot = slot;
+
+        root.store.dispatch("/bin/echo $HOME", function(stdout, stderr, rc) {
+            if (rc === 0) {
+                root.homeDir = String(stdout).trim();
+                if (root.tabs.length === 0 && !sheet.visible) {
+                    sheet.open(root.homeDir);
+                }
+            }
+        });
     }
 
     compactRepresentation: Item {

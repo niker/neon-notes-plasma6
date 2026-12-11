@@ -107,6 +107,22 @@ Item {
         view.store.write(view.path, text);
     }
 
+    // the text currently on screen, for the owner (tab labels, renaming)
+    readonly property string text: edit.text
+
+    // replace the whole document and save it at once; used by tab renaming so
+    // the buffer in here never disagrees with what goes to disk
+    function replaceText(text) {
+        if (view.path.length === 0) {
+            return;
+        }
+        view.applying = true;
+        edit.text = text;
+        view.applying = false;
+        view.dirty = true;
+        view.saveNow();
+    }
+
     // ---------------------------------------------------------------- timers
     Timer {
         id: saveTimer
@@ -178,7 +194,10 @@ Item {
 
             Text {
                 id: richText
-                width: richScroll.viewport.width - 2 * Kirigami.Units.smallSpacing
+                // the Plasma ScrollView has no "viewport" member here; its
+                // availableWidth is the width the content can take
+                width: Math.max(20, richScroll.availableWidth - 2 * Kirigami.Units.smallSpacing)
+                x: Kirigami.Units.smallSpacing
                 textFormat: Text.RichText
                 text: MD.toHtml(edit.text, view.theme)
                 color: view.fg
@@ -204,6 +223,7 @@ Item {
 
             PlasmaComponents3.TextArea {
                 id: edit
+                width: Math.max(20, scroller.availableWidth)
                 text: ""
                 color: view.fg
                 font.family: view.family

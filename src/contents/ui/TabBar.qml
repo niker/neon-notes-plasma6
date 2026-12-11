@@ -1,0 +1,180 @@
+// The minimal top bar: [eye] [file tabs ...] [+]
+//
+// Slots match main.qml's activeSlot: 0 is the zen/eye view, 1..n are the files
+// in `paths`. The bar is pure presentation - it never touches files, it only
+// reports what the user clicked so its owner can do the reading and writing.
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
+
+RowLayout {
+    id: bar
+
+    property var paths: []
+    // path -> label taken from the "> heading" first line; empty means filename
+    property var labels: ({})
+    property int activeSlot: 0
+    property bool showZen: true
+
+    property color accent: "#39E6C8"
+    property color fg: "#8FF7D4"
+    property string family: "JetBrains Mono"
+    property int pointSize: 11
+
+    signal tabPicked(int slot)
+    signal addRequested()
+    signal renameRequested(string path)
+    signal closeRequested(string path)
+
+    spacing: Kirigami.Units.smallSpacing
+
+    function fileName(path) {
+        const parts = String(path).split("/");
+        return parts[parts.length - 1];
+    }
+
+    function labelFor(path) {
+        const custom = bar.labels[path];
+        if (custom !== undefined && String(custom).trim().length > 0) {
+            return String(custom).trim();
+        }
+        return bar.fileName(path).replace(/\.(md|markdown|txt)$/i, "");
+    }
+
+    // the file the context menu belongs to
+    property string menuPath: ""
+
+    function pickZen() {
+        bar.tabPicked(0);
+    }
+
+    // ------------------------------------------------------------------ zen
+    NeonTab {
+        visible: bar.showZen
+        label: "\u25CE"
+        tip: "zen \u2014 transparent, nothing shown"
+        active: bar.activeSlot === 0
+        onClicked: bar.pickZen()
+    }
+
+    // ----------------------------------------------------------------- files
+    Repeater {
+        model: bar.paths.length
+
+        delegate: NeonTab {
+            id: fileTab
+            required property int index
+
+            readonly property string tabPath: String(bar.paths[index])
+            // slots are display independent: file n is always slot n + 1
+            readonly property int slotOf: index + 1
+
+            label: bar.labelFor(tabPath)
+            tip: tabPath
+            active: bar.activeSlot === fileTab.slotOf
+
+            onClicked: bar.tabPicked(fileTab.slotOf)
+            onRightClicked: {
+                bar.menuPath = fileTab.tabPath;
+                tabMenu.open();
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------- add
+    NeonTab {
+        label: "+"
+        tip: "open or create a markdown file"
+        active: false
+        onClicked: bar.addRequested()
+    }
+
+    Item {
+        Layout.fillWidth: true
+    }
+
+    // one shared context menu for every file tab
+    PlasmaComponents3.Menu {
+        id: tabMenu
+
+        PlasmaComponents3.MenuItem {
+            text: "rename tab\u2026"
+            font.family: bar.family
+            onTriggered: bar.renameRequested(bar.menuPath)
+        }
+        PlasmaComponents3.MenuItem {
+            text: "close tab"
+            font.family: bar.family
+            onTriggered: bar.closeRequested(bar.menuPath)
+        }
+    }
+
+    // ------------------------------------------------------------- tab piece
+    component NeonTab: Rectangle {
+        id: tab
+
+        property string label: ""
+        property string tip: ""
+        property bool active: false
+
+        signal clicked()
+        signal rightClicked()
+
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 9
+        radius: 2
+        color: hover.hovered || tab.active
+            ? Qt.alpha(bar.accent, tab.active ? 0.16 : 0.08)
+            : "transparent"
+        Behavior on color { ColorAnimation { duration: 140 } }
+
+        PlasmaComponents3.Label {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Kirigami.Units.smallSpacing
+            anchors.rightMargin: Kirigami.Units.smallSpacing
+            text: tab.label
+            elide: Text.ElideRight
+            color: tab.active ? bar.accent : Qt.alpha(bar.fg, 0.55)
+            font.family: bar.family
+            font.pointSize: Math.max(8, bar.pointSize - 1)
+            font.bold: tab.active
+            font.letterSpacing: 0.5
+        }
+
+        // neon underline on the selected tab
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: tab.active ? bar.accent : Qt.alpha(bar.accent, 0.12)
+        }
+
+        HoverHandler {
+            id: hover
+            cursorShape: Qt.PointingHandCursor
+        }
+
+        PlasmaComponents3.ToolTip {
+            visible: hover.hovered && tab.tip.length > 0
+            text: tab.tip
+            timeout: 3000
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    tab.rightClicked();
+                } else {
+                    tab.clicked();
+                }
+            }
+        }
+    }
+}
