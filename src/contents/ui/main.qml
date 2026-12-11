@@ -67,6 +67,7 @@ PlasmoidItem {
     property var pendingRename: null   // { path, label } waiting for a read
     property var renameWrites: ({})    // paths whose rename write is in flight
     property string pendingSeed: ""    // new file written, waiting to be adopted
+    property var repSetHeading: null   // bridge into the view's setHeading()
 
     // ------------------------------------------------------------ io plumbing
     property Exec exec: Exec {}
@@ -182,7 +183,9 @@ PlasmoidItem {
             return;
         }
         if (path === root.currentPath) {
-            note.setHeading(label);
+            if (root.repSetHeading !== null) {
+                root.repSetHeading(path, label);
+            }
             root.setLabel(path, label);
             root.gitDirty = true;
             return;
@@ -494,8 +497,23 @@ PlasmoidItem {
                     watchMs: Plasmoid.configuration.watchIntervalMs
                     status: root.statusText
 
+                    // the tab follows the file's "&gt; heading" line, which only
+                    // changes when the file is (re)read or renamed
+                    onHeadingChanged: {
+                        if (root.currentPath.length > 0) {
+                            root.setLabel(root.currentPath, note.heading);
+                        }
+                    }
+
+                    Component.onCompleted: {
+                        root.repSetHeading = function(path, label) {
+                            if (path === note.path) {
+                                note.setHeading(label);
+                            }
+                        };
+                    }
+
                     onExternallyChanged: root.statusText = "external edit"
-                    onTextChanged: labelTimer.restart()
                 }
 
                 // the zen tab shows nothing at all; only a widget with no
@@ -726,17 +744,6 @@ PlasmoidItem {
                 root.git.adopt(root.dirOf(p), p, true, function(gok, msg) {
                     root.statusText = "git: " + msg;
                 });
-            }
-        }
-    }
-
-    // the tab of the file being typed in follows its "> heading" line
-    Timer {
-        id: labelTimer
-        interval: 400
-        onTriggered: {
-            if (root.currentPath.length > 0) {
-                root.setLabel(root.currentPath, note.heading);
             }
         }
     }
