@@ -540,6 +540,7 @@ Item {
 
         // one compact status line: file, state, mode
         PlasmaComponents3.Label {
+            id: footerLabel
             Layout.fillWidth: true
             text: view.path.length > 0
                 ? view.path.split("/").pop()
@@ -556,6 +557,15 @@ Item {
             font.letterSpacing: 1
             elide: Text.ElideMiddle
             visible: text.length > 0
+        }
+
+        // the status line is chrome, not text: pressing on it takes focus away
+        // from the editor, which saves and returns the pane to view mode
+        MouseArea {
+            anchors.fill: footerLabel
+            visible: footerLabel.visible
+            onPressed: forceActiveFocus()
+            cursorShape: Qt.ArrowCursor
         }
     }
 

@@ -158,6 +158,9 @@ RowLayout {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            // the strip is chrome: pressing a tab takes focus from the editor,
+            // which makes the note save and fall back to view mode
+            onPressed: forceActiveFocus()
             onClicked: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
                     tab.rightClicked();
