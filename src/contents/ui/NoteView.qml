@@ -406,6 +406,12 @@ Item {
                     topPadding: view.textInset
                     rightPadding: view.textInset
 
+                    // the Plasma style paints a lineedit SVG plus a blue focus
+                    // ring behind every TextArea; that box is what looked like a
+                    // "blue border while editing", and it also appeared on hover.
+                    // The note already has its own frame, so drop the widget's.
+                    background: Item {}
+
                     // the halo belongs to the text item's own layer, so it can
                     // never drift out of register with the glyphs; a separate
                     // blurred copy always ended up offset and rescaling itself
