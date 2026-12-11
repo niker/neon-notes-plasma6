@@ -23,6 +23,7 @@ PlasmoidItem {
     readonly property color accent: validColor(Plasmoid.configuration.accentColor, "#39E6C8")
     readonly property color body: validColor(Plasmoid.configuration.textColor, "#8FF7D4")
     readonly property color backdrop: validColor(Plasmoid.configuration.bgColor, "#060A0F")
+    readonly property color editBorder: validColor(Plasmoid.configuration.editColor, "#3AA0FF")
     readonly property string mono: Plasmoid.configuration.fontFamily.length > 0
         ? Plasmoid.configuration.fontFamily : "JetBrains Mono"
 
@@ -37,7 +38,19 @@ PlasmoidItem {
     // activeSlot is display independent: 0 = nothing shown (the eye/zen view),
     // 1..n = the n-th entry of `tabs`
     property int activeSlot: 0
+    // transient message for the footer line; cleared by statusTimer so the row
+    // goes back to just file, save state and mode
     property string statusText: ""
+
+    onStatusTextChanged: if (statusText.length > 0) {
+        statusTimer.restart();
+    }
+
+    Timer {
+        id: statusTimer
+        interval: 6000
+        onTriggered: root.statusText = ""
+    }
 
     // path -> label taken from the "> heading" first line, "" when there is none
     property var tabLabels: ({})
@@ -307,14 +320,36 @@ PlasmoidItem {
         property real targetOpacity: (root.activeSlot === 0 && !Plasmoid.configuration.hideZenTab)
             ? Plasmoid.configuration.zenOpacity : Plasmoid.configuration.bgOpacity
 
+        // ------------------------------------------------------------- roll up
+        // Rolling up only changes the height of this frame, never the geometry
+        // the containment gave the applet, so the icons behind it do not move.
+        // Anchoring the shrinking frame to one edge is what decides whether the
+        // tab strip stays at the top or at the bottom of that reserved space.
+        readonly property bool rollToBottom: Plasmoid.configuration.rollDirection === "bottom"
+        readonly property bool rolledUp: Plasmoid.configuration.rolledUp
+        readonly property real stripHeight: stripHost.height
+            + Kirigami.Units.largeSpacing * 2
+        readonly property real frameHeight: rolledUp
+            ? Math.max(24, stripHeight)
+            : Math.max(stripHeight, height)
+
         Rectangle {
             id: frame
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: panel.rollToBottom ? undefined : parent.top
+            anchors.bottom: panel.rollToBottom ? parent.bottom : undefined
+            height: panel.frameHeight
+            clip: true
             radius: 3
             color: root.alpha(root.backdrop, panel.targetOpacity)
             border.width: 1
-            border.color: root.alpha(root.accent, 0.55)
+            border.color: note.editing
+                ? root.alpha(root.editBorder, 0.85)
+                : root.alpha(root.accent, 0.55)
             Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on border.color { ColorAnimation { duration: 180 } }
+            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
         }
 
         // neon halo: blurred copy of the border, no shader cost on the text
@@ -322,9 +357,9 @@ PlasmoidItem {
             source: frame
             anchors.fill: frame
             blurEnabled: true
-            blur: 0.7
-            blurMax: 24
-            opacity: Plasmoid.configuration.glow ? 0.5 : 0.0
+            blur: 0.6
+            blurMax: 14
+            opacity: Plasmoid.configuration.glow ? 0.35 : 0.0
             z: -1
         }
 
@@ -350,57 +385,92 @@ PlasmoidItem {
             }
         }
 
+        // the note lives in a host that mirrors the frame and clips it, so a
+        // rolled-up panel really shows nothing but the tab strip while the
+        // geometry the containment gave the applet stays exactly as it was
+        Item {
+            id: bodyClip
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: panel.rollToBottom ? undefined : parent.top
+            anchors.bottom: panel.rollToBottom ? parent.bottom : undefined
+            height: panel.frameHeight
+            clip: true
+            Behavior on height {
+                NumberAnimation { duration: 260; easing.type: Easing.InOutCubic }
+            }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Kirigami.Units.largeSpacing
             spacing: 0
 
             // ------------------------------------------------------ tab strip
-            RowLayout {
+            ColumnLayout {
+                id: stripHost
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                TabBar {
-                    id: tabBar
+                RowLayout {
+                    id: tabStrip
                     Layout.fillWidth: true
-                    paths: root.tabs
-                    labels: root.tabLabels
-                    activeSlot: root.activeSlot
-                    showZen: !Plasmoid.configuration.hideZenTab
-                    accent: root.accent
-                    fg: root.body
-                    family: root.mono
-                    pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+                    spacing: Kirigami.Units.smallSpacing
 
-                    onTabPicked: function(slot) {
-                        root.pickSlot(slot);
+                    TabBar {
+                        id: tabBar
+                        Layout.fillWidth: true
+                        paths: root.tabs
+                        labels: root.tabLabels
+                        activeSlot: root.activeSlot
+                        showZen: !Plasmoid.configuration.hideZenTab
+                        accent: root.accent
+                        fg: root.body
+                        family: root.mono
+                        pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
+
+                        onTabPicked: function(slot) {
+                            root.pickSlot(slot);
+                        }
+                        onAddRequested: root.openSheet()
+                        onRenameRequested: function(path) {
+                            root.beginRename(path);
+                        }
+                        onCloseRequested: function(path) {
+                            root.beginClose(path);
+                        }
                     }
-                    onAddRequested: root.openSheet()
-                    onRenameRequested: function(path) {
-                        root.beginRename(path);
-                    }
-                    onCloseRequested: function(path) {
-                        root.beginClose(path);
+
+                    // the roll-up control lives where the status text used to
+                    // be, so the strip costs one line and nothing more
+                    PlasmaComponents3.Button {
+                        id: rollButton
+                        Layout.preferredWidth: implicitContentWidth + Kirigami.Units.smallSpacing * 2
+                        flat: true
+                        text: panel.rollToBottom
+                            ? (panel.rolledUp ? "\u25B4" : "\u25BE")
+                            : (panel.rolledUp ? "\u25BE" : "\u25B4")
+                        font.family: root.mono
+                        font.pointSize: Math.max(8, Plasmoid.configuration.fontSize - 1)
+                        // Controls.Button has no `color`; the glyph colour goes on
+                        // the content item instead.
+                        contentItem: PlasmaComponents3.Label {
+                            text: rollButton.text
+                            color: root.alpha(root.body, 0.7)
+                            font: rollButton.font
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        Accessible.name: panel.rolledUp ? "roll the panel down" : "roll the panel up"
+                        onClicked: Plasmoid.configuration.rolledUp = !Plasmoid.configuration.rolledUp
                     }
                 }
 
-                PlasmaComponents3.Label {
-                    Layout.preferredWidth: implicitContentWidth
-                    text: root.statusText
-                    color: root.alpha(root.body, 0.45)
-                    font.family: root.mono
-                    font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 3)
-                    font.letterSpacing: 1
-                    visible: text.length > 0
+                Rectangle {
+                    id: separator
+                    Layout.fillWidth: true
+                    height: 1
+                    color: root.alpha(root.accent, 0.35)
                 }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
-                height: 1
-                color: root.alpha(root.accent, 0.35)
             }
 
             // ------------------------------------------------------- body
@@ -420,9 +490,10 @@ PlasmoidItem {
                     family: root.mono
                     pointSize: Plasmoid.configuration.fontSize
                     boldText: Plasmoid.configuration.boldText
+                    textGlow: Plasmoid.configuration.textGlow
                     watchMs: Plasmoid.configuration.watchIntervalMs
+                    status: root.statusText
 
-                    onSaved: root.statusText = "saved"
                     onExternallyChanged: root.statusText = "external edit"
                     onTextChanged: labelTimer.restart()
                 }
@@ -480,6 +551,7 @@ PlasmoidItem {
                     }
                 }
             }
+        }
         }
 
         // ------------------------------------------------- rename confirmation

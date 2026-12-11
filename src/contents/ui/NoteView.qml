@@ -18,6 +18,7 @@
 //     every write, so the round trip is lossless.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
@@ -35,6 +36,7 @@ Item {
     property string family: "JetBrains Mono"
     property int pointSize: 11
     property bool boldText: false
+    property int textGlow: 35
     property int watchMs: 1000
 
     // false: rendered markdown (default). true: plain markdown source.
@@ -197,6 +199,9 @@ Item {
     property string buffer: ""
     property bool dirty: false
     property string note: ""
+
+    // transient message from the widget, shown in the same footer row
+    property string status: ""
 
     property bool applying: false
 
@@ -386,6 +391,24 @@ Item {
                         }
                     }
                 }
+
+                // A blurred copy of the same text underneath the sharp glyphs is
+                // what makes neon read as light rather than as coloured ink. It
+                // sits at z -1 inside the flickable so it scrolls with the text,
+                // and the 6 px margin gives the blur somewhere to spread.
+                MultiEffect {
+                    source: edit
+                    z: -1
+                    x: edit.x - 6
+                    y: edit.y - 6
+                    width: Math.max(0, edit.width + 12)
+                    height: Math.max(0, edit.height + 12)
+                    clip: true
+                    blurEnabled: view.textGlow > 0
+                    blur: 0.45
+                    blurMax: 12
+                    opacity: view.textGlow / 100 * 0.55
+                }
             }
 
             // rendered markdown, on top while not editing
@@ -431,6 +454,20 @@ Item {
                             }
                         }
                     }
+
+                    MultiEffect {
+                        source: richText
+                        z: -1
+                        x: richText.x - 6
+                        y: richText.y - 6
+                        width: Math.max(0, richText.width + 12)
+                        height: Math.max(0, richText.height + 12)
+                        clip: true
+                        blurEnabled: view.textGlow > 0
+                        blur: 0.5
+                        blurMax: 14
+                        opacity: view.textGlow / 100 * 0.7
+                    }
                 }
             }
         }
@@ -442,6 +479,7 @@ Item {
                 ? view.path.split("/").pop()
                   + (view.dirty ? "  \u00b7  unsaved" : "")
                   + (view.note.length > 0 ? "  \u00b7  " + view.note : "")
+                  + (view.status.length > 0 ? "  \u00b7  " + view.status : "")
                   + "  \u00b7  " + (view.editing ? "edit" : "view")
                 : ""
             color: view.dirty ? view.accent : Qt.alpha(view.fg, 0.4)
