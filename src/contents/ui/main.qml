@@ -342,8 +342,10 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: panel
 
-        // the eye tab fades the panel back; normal tabs use the configured value
-        property real targetOpacity: (root.activeSlot === 0 && !Plasmoid.configuration.hideZenTab)
+        // the eye tab and a rolled-up panel both fade the backdrop back, so a
+        // widget that is only a tab strip reads as desktop furniture
+        property real targetOpacity: (panel.rolledUp
+            || (root.activeSlot === 0 && !Plasmoid.configuration.hideZenTab))
             ? Plasmoid.configuration.zenOpacity : Plasmoid.configuration.bgOpacity
 
         // ------------------------------------------------------------- roll up

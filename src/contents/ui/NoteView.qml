@@ -119,10 +119,18 @@ Item {
     }
 
     // drop into the editor with the caret where the user clicked
+    //
+    // A widget sitting on the desktop is not always in the active window, and
+    // Plasma's own handlers can take focus back right after we ask for it. So
+    // the request is retried for a moment, and only a focus that was really
+    // held counts as "the user is done" - otherwise the pane would bounce back
+    // to the rendered view before a single keystroke could land.
+    property bool focusHeld: false
+
     function enterEdit(scenePoint) {
         view.editing = true;
+        focusRetry.restart();
         Qt.callLater(function() {
-            edit.forceActiveFocus();
             if (scenePoint === undefined) {
                 return;
             }
@@ -136,6 +144,7 @@ Item {
     function leaveEdit() {
         view.saveNow();
         view.editing = false;
+        view.focusHeld = false;
     }
 
     // ------------------------------------------------------- list continuation
@@ -271,6 +280,24 @@ Item {
         onTriggered: view.saveNow()
     }
 
+    // asks for keyboard focus until the editor really has it, then stops
+    Timer {
+        id: focusRetry
+        interval: 130
+        repeat: true
+        onTriggered: {
+            if (!view.editing) {
+                focusRetry.stop();
+                return;
+            }
+            if (edit.activeFocus) {
+                focusRetry.stop();
+                return;
+            }
+            edit.forceActiveFocus();
+        }
+    }
+
     Timer {
         id: pollTimer
         interval: Math.max(250, view.watchMs)
@@ -328,6 +355,19 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            // empty space below short notes still belongs to the note: clicking
+            // it opens the editor with the caret at the end of the text
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                onClicked: function(mouse) {
+                    if (view.editing || view.path.length === 0) {
+                        return;
+                    }
+                    view.enterEdit(body.mapToItem(null, mouse.x, mouse.y));
+                }
+            }
+
             // markdown source: underneath the rendered view, on screen while
             // editing. It is the same text in the same font, so the caret lands
             // close to where the user clicked without any position mapping.
@@ -367,10 +407,22 @@ Item {
                         }
                     }
 
-                    // losing focus is the signal that the note is done with
+                    // losing focus is the signal that the note is done with -
+                    // but only if the editor had actually managed to take it
                     onActiveFocusChanged: {
-                        if (!activeFocus && view.editing) {
+                        if (activeFocus) {
+                            focusRetry.stop();
+                            view.focusHeld = true;
+                            return;
+                        }
+                        if (!view.editing) {
+                            return;
+                        }
+                        view.saveNow();
+                        if (view.focusHeld) {
                             view.leaveEdit();
+                        } else {
+                            focusRetry.restart();
                         }
                     }
 
@@ -394,20 +446,22 @@ Item {
 
                 // A blurred copy of the same text underneath the sharp glyphs is
                 // what makes neon read as light rather than as coloured ink. It
-                // sits at z -1 inside the flickable so it scrolls with the text,
-                // and the 6 px margin gives the blur somewhere to spread.
+                // sits at z -1 inside the flickable so it scrolls with the text.
+                // Its geometry is exactly the text item's own: the effect draws
+                // the source at its natural size anchored to that rectangle, so
+                // any offset here would show up as ghosting behind the glyphs.
                 MultiEffect {
                     source: edit
                     z: -1
-                    x: edit.x - 6
-                    y: edit.y - 6
-                    width: Math.max(0, edit.width + 12)
-                    height: Math.max(0, edit.height + 12)
-                    clip: true
+                    x: edit.x
+                    y: edit.y
+                    width: Math.max(0, edit.width)
+                    height: Math.max(0, edit.height)
+                    clip: false
                     blurEnabled: view.textGlow > 0
-                    blur: 0.45
-                    blurMax: 12
-                    opacity: view.textGlow / 100 * 0.55
+                    blur: 0.3
+                    blurMax: 10
+                    opacity: view.textGlow / 100 * 0.5
                 }
             }
 
@@ -458,15 +512,15 @@ Item {
                     MultiEffect {
                         source: richText
                         z: -1
-                        x: richText.x - 6
-                        y: richText.y - 6
-                        width: Math.max(0, richText.width + 12)
-                        height: Math.max(0, richText.height + 12)
-                        clip: true
+                        x: richText.x
+                        y: richText.y
+                        width: Math.max(0, richText.width)
+                        height: Math.max(0, richText.height)
+                        clip: false
                         blurEnabled: view.textGlow > 0
-                        blur: 0.5
-                        blurMax: 14
-                        opacity: view.textGlow / 100 * 0.7
+                        blur: 0.35
+                        blurMax: 12
+                        opacity: view.textGlow / 100 * 0.65
                     }
                 }
             }
@@ -480,7 +534,9 @@ Item {
                   + (view.dirty ? "  \u00b7  unsaved" : "")
                   + (view.note.length > 0 ? "  \u00b7  " + view.note : "")
                   + (view.status.length > 0 ? "  \u00b7  " + view.status : "")
-                  + "  \u00b7  " + (view.editing ? "edit" : "view")
+                  + "  \u00b7  " + (view.editing
+                      ? (view.focusHeld ? "edit" : "edit \u00b7 click to type")
+                      : "view")
                 : ""
             color: view.dirty ? view.accent : Qt.alpha(view.fg, 0.4)
             font.family: view.family
@@ -491,6 +547,10 @@ Item {
         }
     }
 
-    onPathChanged: reload()
+    onPathChanged: {
+        view.editing = false;
+        view.focusHeld = false;
+        reload();
+    }
     Component.onCompleted: reload()
 }
