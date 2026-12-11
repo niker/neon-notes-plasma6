@@ -13,6 +13,13 @@ Kirigami.FormLayout {
     property alias cfg_hideZenTab: hideZenCheck.checked
     property alias cfg_gitUserName: userField.text
     property alias cfg_gitUserEmail: emailField.text
+    property alias cfg_rollDirection: rollDirValue.value
+
+    // the config key is a string, so the combo maps its index through this holder
+    QtObject {
+        id: rollDirValue
+        property string value: "top"
+    }
 
     RowLayout {
         Kirigami.Heading {
@@ -89,6 +96,28 @@ Kirigami.FormLayout {
     PlasmaComponents3.CheckBox {
         id: hideZenCheck
         text: "Hide the eye tab (first tab, raises transparency)"
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Roll-up keeps tabs"
+        }
+        PlasmaComponents3.ComboBox {
+            id: rollDirCombo
+            Layout.fillWidth: true
+            model: ["at the top", "at the bottom"]
+            currentIndex: cfg_rollDirection === "bottom" ? 1 : 0
+            onActivated: function(index) {
+                cfg_rollDirection = index === 1 ? "bottom" : "top";
+            }
+        }
+    }
+
+    Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        type: Kirigami.MessageType.Information
+        text: "The roll-up button hides the note body and leaves only the tab strip visible. The space the widget occupies on the desktop does not change."
     }
 
     Kirigami.InlineMessage {

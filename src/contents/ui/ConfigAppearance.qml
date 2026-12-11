@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
@@ -35,6 +36,12 @@ Kirigami.FormLayout {
     property alias cfg_zenOpacity: zenSlider.value
     property alias cfg_glow: glowCheck.checked
     property alias cfg_scanlines: scanlineCheck.checked
+    property alias cfg_editColor: editColour.text
+    property alias cfg_textGlow: glowSlider.value
+
+    function col(text, fallback) {
+        return isHex(text) ? text : fallback;
+    }
 
     Item {
         Layout.fillWidth: true
@@ -150,6 +157,26 @@ Kirigami.FormLayout {
     RowLayout {
         Layout.fillWidth: true
         PlasmaComponents3.Label {
+            text: "Edit border"
+        }
+        Rectangle {
+            width: Kirigami.Units.gridUnit * 2
+            height: Kirigami.Units.gridUnit * 2
+            radius: 2
+            border.width: 1
+            border.color: Kirigami.Theme.neutralTextColor
+            color: page.isHex(editColour.text) ? editColour.text : "transparent"
+        }
+        PlasmaComponents3.TextField {
+            id: editColour
+            Layout.fillWidth: true
+            placeholderText: "#3AA0FF"
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
             text: "Opacity"
         }
         PlasmaComponents3.Slider {
@@ -182,9 +209,26 @@ Kirigami.FormLayout {
     }
 
     RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Text bloom"
+        }
+        PlasmaComponents3.Slider {
+            id: glowSlider
+            Layout.fillWidth: true
+            from: 0
+            to: 100
+            stepSize: 5
+        }
+        PlasmaComponents3.Label {
+            text: Math.round(glowSlider.value)
+        }
+    }
+
+    RowLayout {
         PlasmaComponents3.CheckBox {
             id: glowCheck
-            text: "Neon glow"
+            text: "Panel edge glow"
         }
         PlasmaComponents3.CheckBox {
             id: scanlineCheck
@@ -207,43 +251,74 @@ Kirigami.FormLayout {
         }
     }
 
+    // A plain Column inside a fixed-size box: the layout attached properties of
+    // a ColumnLayout that filled a FormLayout row collapsed the rows onto each
+    // other, which made the sample lines pile up in one place.
     Rectangle {
+        id: previewBox
         Layout.fillWidth: true
-        Layout.preferredHeight: previewCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+        Layout.preferredHeight: previewCol.height + Kirigami.Units.largeSpacing * 2
         radius: 3
-        color: page.isHex(bgColour.text) ? bgColour.text : "#060A0F"
-        opacity: opacitySlider.value
+        color: page.col(bgColour.text, "#060A0F")
+        opacity: Math.max(0.35, opacitySlider.value)
 
         border.width: 1
-        border.color: page.isHex(accentColour.text) ? accentColour.text : "#39E6C8"
+        border.color: page.col(accentColour.text, "#39E6C8")
 
-        ColumnLayout {
+        Column {
             id: previewCol
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.largeSpacing
+            x: Kirigami.Units.largeSpacing
+            y: Kirigami.Units.largeSpacing
+            width: Math.max(40, previewBox.width - Kirigami.Units.largeSpacing * 2)
             spacing: Kirigami.Units.smallSpacing
 
-            PlasmaComponents3.Label {
-                text: "> PREVIEW"
-                color: page.isHex(accentColour.text) ? accentColour.text : "#39E6C8"
-                font.family: fontCombo.displayText
-                font.pointSize: fontSize.value
-                font.bold: true
-                font.letterSpacing: 1.5
+            Item {
+                width: previewCol.width
+                height: pvHead.implicitHeight
+
+                MultiEffect {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    source: pvHead
+                    blurEnabled: true
+                    blur: 0.6
+                    blurMax: 16
+                    opacity: glowSlider.value / 100 * 0.8
+                }
+                PlasmaComponents3.Label {
+                    id: pvHead
+                    width: parent.width
+                    text: "> PREVIEW"
+                    color: page.col(accentColour.text, "#39E6C8")
+                    font.family: fontCombo.displayText
+                    font.pointSize: fontSize.value
+                    font.bold: true
+                    font.letterSpacing: 1.5
+                }
             }
-            PlasmaComponents3.Label {
-                text: "- [x] sharp and readable"
-                color: page.isHex(textColour.text) ? textColour.text : "#8FF7D4"
-                font.family: fontCombo.displayText
-                font.pointSize: fontSize.value
-                font.bold: boldCheck.checked
-            }
-            PlasmaComponents3.Label {
-                text: "- [ ] tweak me in the config"
-                color: page.isHex(textColour.text) ? textColour.text : "#8FF7D4"
-                font.family: fontCombo.displayText
-                font.pointSize: fontSize.value
-                font.bold: boldCheck.checked
+
+            Item {
+                width: previewCol.width
+                height: pvBody.implicitHeight
+
+                MultiEffect {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    source: pvBody
+                    blurEnabled: true
+                    blur: 0.5
+                    blurMax: 12
+                    opacity: glowSlider.value / 100 * 0.7
+                }
+                PlasmaComponents3.Label {
+                    id: pvBody
+                    width: parent.width
+                    text: "- [x] sharp and readable\n- [ ] tweak me in the config"
+                    color: page.col(textColour.text, "#8FF7D4")
+                    font.family: fontCombo.displayText
+                    font.pointSize: fontSize.value
+                    font.bold: boldCheck.checked
+                }
             }
         }
     }
