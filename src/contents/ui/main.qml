@@ -669,6 +669,15 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
+                // the body host is clipped by bodyClip, but the text glow is a
+                // layer effect and a layer can bleed past its ancestor clip,
+                // so the rolled-up state also fades the whole note out: only
+                // the tab strip survives, which is what rolling up means
+                opacity: panel.rolledUp ? 0 : 1
+                Behavior on opacity {
+                    NumberAnimation { duration: 200; easing.type: Easing.InOutCubic }
+                }
+
                 NoteView {
                     id: note
                     anchors.fill: parent
