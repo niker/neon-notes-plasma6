@@ -17,6 +17,9 @@ RowLayout {
     property var labels: ({})
     property int activeSlot: 0
     property bool showZen: true
+    // rolled-up state: only the file tabs survive, so the strip is a couple of
+    // characters wide; picking one of them is what brings the rest back
+    property bool compact: false
 
     property color accent: "#39E6C8"
     property color fg: "#8FF7D4"
@@ -50,7 +53,7 @@ RowLayout {
 
     // ------------------------------------------------------------------ zen
     NeonTab {
-        visible: bar.showZen
+        visible: bar.showZen && !bar.compact
         label: "\u25CE"
         tip: "zen \u2014 transparent, nothing shown"
         active: bar.activeSlot === 0
@@ -81,6 +84,7 @@ RowLayout {
 
     // -------------------------------------------------------------------- add
     NeonTab {
+        visible: !bar.compact
         label: "+"
         tip: "open or create a markdown file"
         active: false

@@ -513,12 +513,18 @@ PlasmoidItem {
                         labels: root.tabLabels
                         activeSlot: root.activeSlot
                         showZen: !Plasmoid.configuration.hideZenTab
+                        compact: panel.rolledUp
                         accent: root.accent
                         fg: root.body
                         family: root.mono
                         pointSize: Math.max(8, Plasmoid.configuration.fontSize - 2)
 
                         onTabPicked: function(slot) {
+                            // rolling up hides the zen and "+" tabs, so picking a
+                            // file tab is also how the strip grows back
+                            if (panel.rolledUp) {
+                                Plasmoid.configuration.rolledUp = false;
+                            }
                             root.pickSlot(slot);
                         }
                         onAddRequested: root.openSheet()
@@ -562,14 +568,8 @@ PlasmoidItem {
                     visible: root.tabMode.length > 0
                     spacing: Kirigami.Units.smallSpacing
 
-                    PlasmaComponents3.Label {
-                        visible: root.tabMode === "edit"
-                        text: "name"
-                        color: root.alpha(root.body, 0.45)
-                        font.family: root.mono
-                        font.pointSize: Math.max(7, Plasmoid.configuration.fontSize - 3)
-                    }
-
+                    // no "name" caption: a text field where the tabs were is
+                    // explanation enough
                     PlasmaComponents3.TextField {
                         id: renameField
                         visible: root.tabMode === "edit"
@@ -649,13 +649,6 @@ PlasmoidItem {
                             }
                         }
                     }
-                }
-
-                Rectangle {
-                    id: separator
-                    Layout.fillWidth: true
-                    height: 1
-                    color: root.alpha(root.accent, 0.35)
                 }
             }
 
