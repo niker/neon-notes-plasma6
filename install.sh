@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install the org.niker.neonnotes plasmoid from this project onto niker's Plasma session.
+# Install the eu.elite-force.neon-notes plasmoid onto niker's Plasma session.
 # Usage: ./install.sh [--no-backup] [--no-restart] [--src <dir>] [--dry-run]
 set -euo pipefail
 
@@ -7,7 +7,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$DIR/src"
 USER_NAME="niker"
 UID_NUM=1000
-PKG="org.niker.neonnotes"
+PKG="eu.elite-force.neon-notes"
 TARGET_DIR="/home/$USER_NAME/.local/share/plasma/plasmoids"
 TARGET="$TARGET_DIR/$PKG"
 BACKUP_DIR="$DIR/backup"

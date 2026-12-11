@@ -62,7 +62,7 @@
 
     <entry name="bgOpacity" type="Double">
       <label>Panel opacity, 0.0 transparent to 1.0 solid.</label>
-      <default>0.72</default>
+      <default>0.8</default>
       <minValue>0.05</minValue>
       <maxValue>1.0</maxValue>
       <weight>50</weight>
@@ -70,7 +70,7 @@
 
     <entry name="zenOpacity" type="Double">
       <label>Panel opacity while the eye tab is selected.</label>
-      <default>0.16</default>
+      <default>0.25</default>
       <minValue>0.0</minValue>
       <maxValue>1.0</maxValue>
       <weight>50</weight>
@@ -84,7 +84,7 @@
 
     <entry name="textGlow" type="Int">
       <label>Strength of the neon bloom behind the text, 0 to 100.</label>
-      <default>35</default>
+      <default>40</default>
       <minValue>0</minValue>
       <maxValue>100</maxValue>
     </entry>

@@ -34,7 +34,7 @@ files that are versioned with a local git repository.
 ./install.sh
 ```
 
-This syncs `src/` into `~/.local/share/plasma/plasmoids/org.niker.neonnotes`
+This syncs `src/` into `~/.local/share/plasma/plasmoids/eu.elite-force.neon-notes`
 (keeping a timestamped tarball in `backup/`) and restarts `plasmashell` for the
 current desktop user. Then: right-click the desktop → *Edit Desktop…* →
 *Add Widgets…* → **Neon Notes**.

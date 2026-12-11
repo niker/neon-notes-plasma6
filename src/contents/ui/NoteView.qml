@@ -36,7 +36,7 @@ Item {
     property string family: "JetBrains Mono"
     property int pointSize: 11
     property bool boldText: false
-    property int textGlow: 35
+    property int textGlow: 40
     property int watchMs: 1000
 
     // false: rendered markdown (default). true: plain markdown source.

@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Id": "org.niker.neonnotes",
+        "Id": "eu.elite-force.neon-notes",
         "Name": "Neon Notes",
         "Icon": "preferences-system-windows-effect-glass",
         "Description": "Markdown scratchpad tabs with a neon terminal look, versioned by a local git repo",

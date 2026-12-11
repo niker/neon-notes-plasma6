@@ -29,7 +29,7 @@ Everything (file IO + git) goes through the executable data engine and XHR.
 ## Package layout
 
 ```
-src/metadata.json                       Plasma/Applet, id org.niker.neonnotes
+src/metadata.json                       Plasma/Applet, id eu.elite-force.neon-notes
 src/contents/config/main.xml            kcfg entries (see below)
 src/contents/config/config.qml          two config categories: Appearance, Behaviour
 src/contents/ui/main.qml                root: neon frame, tab bar, stack, dialogs

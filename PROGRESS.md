@@ -25,7 +25,7 @@ actually done, verified and pending. Source repo: this folder (git, branch main)
   `ConfigAppearance.qml`, `ConfigBehaviour.qml`, `main.qml` (neon frame, glow, scanlines,
   header, empty-state body), `install.sh`. Lint clean, config keys cross-checked against
   main.xml, committed `f50d884`, installed to
-  `/home/niker/.local/share/plasma/plasmoids/org.niker.neonnotes` and plasmashell restarted
+  `/home/niker/.local/share/plasma/plasmoids/eu.elite-force.neon-notes` and plasmashell restarted
   (new pid ok). User has not added the widget yet.
 - [ ] **2 — io**: `ui/Exec.qml`, `ui/FileStore.qml` (read/write + exists), editor pane,
   persist open files in `Plasmoid.configuration.files`.
@@ -43,7 +43,7 @@ actually done, verified and pending. Source repo: this folder (git, branch main)
 ## How to install / reload
 
 ```
-./install.sh            # rsync src -> ~/.local/share/plasma/plasmoids/org.niker.neonnotes
+./install.sh            # rsync src -> ~/.local/share/plasma/plasmoids/eu.elite-force.neon-notes
                         # atomic swap, chown niker, then restart plasmashell (desktop flashes)
 ./install.sh --no-restart --dry-run
 ```
