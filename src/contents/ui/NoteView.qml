@@ -567,15 +567,16 @@ Item {
             font.letterSpacing: 1
             elide: Text.ElideMiddle
             visible: text.length > 0
-        }
 
-        // the status line is chrome, not text: pressing on it takes focus away
-        // from the editor, which saves and returns the pane to view mode
-        MouseArea {
-            anchors.fill: footerLabel
-            visible: footerLabel.visible
-            onPressed: forceActiveFocus()
-            cursorShape: Qt.ArrowCursor
+            // the status line is chrome, not text: pressing on it takes focus
+            // away from the editor, which saves and returns the pane to view
+            // mode. It sits inside the label because a sibling of an item that
+            // is managed by a layout must not use anchors.
+            MouseArea {
+                anchors.fill: parent
+                onPressed: forceActiveFocus()
+                cursorShape: Qt.ArrowCursor
+            }
         }
     }
 
