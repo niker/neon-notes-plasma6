@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="NeonNotes">
+
+    <!-- open files, JSON encoded array of absolute paths, tab order -->
+    <entry name="files" type="String">
+      <label>JSON array of the markdown files shown as tabs.</label>
+      <default>[]</default>
+    </entry>
+
+    <!-- selected tab index; 0 is the zen/eye tab when it is shown -->
+    <entry name="activeTab" type="Int">
+      <label>Last viewed tab.</label>
+      <default>0</default>
+    </entry>
+
+    <entry name="hideZenTab" type="Bool">
+      <label>Hide the eye tab that raises transparency.</label>
+      <default>false</default>
+    </entry>
+
+    <entry name="fontFamily" type="String">
+      <label>Editor font family.</label>
+      <default>JetBrains Mono</default>
+    </entry>
+
+    <entry name="fontSize" type="Int">
+      <label>Editor font size in points.</label>
+      <default>11</default>
+    </entry>
+
+    <entry name="boldText" type="Bool">
+      <label>Render body text in bold.</label>
+      <default>false</default>
+    </entry>
+
+    <entry name="textColor" type="String">
+      <label>Body text colour.</label>
+      <default>#8FF7D4</default>
+    </entry>
+
+    <entry name="accentColor" type="String">
+      <label>Neon accent colour (border, active tab, checkboxes).</label>
+      <default>#39E6C8</default>
+    </entry>
+
+    <entry name="bgColor" type="String">
+      <label>Panel background colour.</label>
+      <default>#060A0F</default>
+    </entry>
+
+    <entry name="bgOpacity" type="Double">
+      <label>Panel opacity, 0.0 transparent to 1.0 solid.</label>
+      <default>0.72</default>
+      <minValue>0.05</minValue>
+      <maxValue>1.0</maxValue>
+      <weight>50</weight>
+    </entry>
+
+    <entry name="zenOpacity" type="Double">
+      <label>Panel opacity while the eye tab is selected.</label>
+      <default>0.16</default>
+      <minValue>0.0</minValue>
+      <maxValue>1.0</maxValue>
+      <weight>50</weight>
+    </entry>
+
+    <entry name="glow" type="Bool">
+      <label>Draw the neon glow around the panel border.</label>
+      <default>true</default>
+    </entry>
+
+    <entry name="scanlines" type="Bool">
+      <label>Draw the faint scanline overlay.</label>
+      <default>true</default>
+    </entry>
+
+    <entry name="autoCommit" type="Bool">
+      <label>Commit to git automatically when the text changed.</label>
+      <default>true</default>
+    </entry>
+
+    <entry name="commitIntervalMinutes" type="Int">
+      <label>Minutes between automatic commits.</label>
+      <default>5</default>
+      <minValue>1</minValue>
+      <maxValue>240</maxValue>
+    </entry>
+
+    <entry name="autoPush" type="Bool">
+      <label>Push to the remote after an automatic commit.</label>
+      <default>false</default>
+    </entry>
+
+    <entry name="gitUserName" type="String">
+      <label>Author name used for commits made by the widget.</label>
+      <default>neon-notes</default>
+    </entry>
+
+    <entry name="gitUserEmail" type="String">
+      <label>Author e-mail used for commits made by the widget.</label>
+      <default>neon-notes@local</default>
+    </entry>
+
+    <entry name="watchIntervalMs" type="Int" hidden="true">
+      <label>How often the open files are polled for external changes.</label>
+      <default>1000</default>
+    </entry>
+
+  </group>
+</kcfg>
