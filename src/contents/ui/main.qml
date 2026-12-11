@@ -411,6 +411,19 @@ PlasmoidItem {
             Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
             Behavior on border.color { ColorAnimation { duration: 180 } }
             Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+
+            // the backdrop swallows clicks while the note is being edited:
+            // pressing the margins, the empty part of the pane or the frame
+            // itself is a deliberate "done typing", so focus leaves the editor
+            // and the note saves. It is a child of the frame, which is painted
+            // before bodyClip, so the tab strip, the roll button and the text
+            // keep their own clicks. Outside edit mode it stays out of the way
+            // so the containment can still drag the widget across the desktop.
+            MouseArea {
+                anchors.fill: parent
+                enabled: note.editing
+                onPressed: forceActiveFocus()
+            }
         }
 
         // neon halo: blurred copy of the border, no shader cost on the text
