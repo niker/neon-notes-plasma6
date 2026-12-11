@@ -19,6 +19,12 @@
       <default>0</default>
     </entry>
 
+    <!-- folder the "+" dialog starts in; checked for existence before use -->
+    <entry name="lastDir" type="String">
+      <label>Folder remembered by the open/create dialog.</label>
+      <default></default>
+    </entry>
+
     <entry name="hideZenTab" type="Bool">
       <label>Hide the eye tab that raises transparency.</label>
       <default>false</default>

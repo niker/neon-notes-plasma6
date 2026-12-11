@@ -55,9 +55,11 @@ PlasmoidItem {
     // path -> label taken from the "> heading" first line, "" when there is none
     property var tabLabels: ({})
 
-    // folder of the last dialog, plus $HOME as its fallback
+    // folder of the last dialog, plus $HOME as its fallback; the folder is
+    // remembered across restarts and only reused while it still exists
     property string homeDir: ""
-    property string lastDir: ""
+    readonly property string lastDir: Plasmoid.configuration.lastDir
+    property string probeDir: ""      // folder whose stat() answer is awaited
 
     // git bookkeeping: text that changed since the last commit attempt
     property bool gitDirty: false
@@ -68,6 +70,19 @@ PlasmoidItem {
     property var renameWrites: ({})    // paths whose rename write is in flight
     property string pendingSeed: ""    // new file written, waiting to be adopted
     property var repSetHeading: null   // bridge into the view's setHeading()
+
+    // the answer to the folder probe decides where the dialog opens
+    property Connections dirProbe: Connections {
+        target: root.store
+
+        function onDirState(path, isDir, exists) {
+            if (root.probeDir.length === 0 || path !== root.probeDir) {
+                return;
+            }
+            root.probeDir = "";
+            sheet.open(exists && isDir ? path : root.homeDir);
+        }
+    }
 
     // ------------------------------------------------------------ io plumbing
     property Exec exec: Exec {}
@@ -161,7 +176,15 @@ PlasmoidItem {
     }
 
     function openSheet() {
-        sheet.open(root.lastDir.length > 0 ? root.lastDir : root.homeDir);
+        const last = root.lastDir;
+        if (last.length === 0) {
+            sheet.open(root.homeDir);
+            return;
+        }
+        // a folder that has been moved or deleted since would leave the file
+        // list empty for no visible reason, so it is checked first
+        root.probeDir = last;
+        root.store.stat(last);
     }
 
     // ------------------------------------------------------------- tab actions
@@ -238,7 +261,7 @@ PlasmoidItem {
             return;
         }
         const dir = root.dirOf(path);
-        root.lastDir = dir;
+        Plasmoid.configuration.lastDir = dir;
 
         const list = root.pathList();
         if (list.indexOf(path) < 0) {
