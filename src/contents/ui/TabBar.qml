@@ -123,7 +123,12 @@ RowLayout {
         signal rightClicked()
 
         Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
+        Layout.minimumWidth: Kirigami.Units.gridUnit
         Layout.maximumWidth: Kirigami.Units.gridUnit * 9
+        // a Rectangle has no implicit size, so the row layout would otherwise
+        // give every tab zero width and the labels would vanish
+        Layout.preferredWidth: Math.max(Layout.minimumWidth,
+            tabLabel.implicitWidth + 2 * Kirigami.Units.smallSpacing)
         radius: 2
         color: hover.hovered || tab.active
             ? Qt.alpha(bar.accent, tab.active ? 0.16 : 0.08)
@@ -131,6 +136,7 @@ RowLayout {
         Behavior on color { ColorAnimation { duration: 140 } }
 
         PlasmaComponents3.Label {
+            id: tabLabel
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
