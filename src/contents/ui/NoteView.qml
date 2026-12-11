@@ -123,6 +123,10 @@ Item {
     // jumps. Both items therefore share one inset and one content width.
     readonly property real textInset: Kirigami.Units.smallSpacing * 1.5
 
+    // the first line needs a little air under the tab strip; both the editor and
+    // the rendered view use the same value so the text never jumps between modes
+    readonly property real textTopInset: view.textInset + Kirigami.Units.smallSpacing
+
     // drop into the editor with the caret where the user clicked
     //
     // A widget sitting on the desktop is not always in the active window, and
@@ -387,6 +391,11 @@ Item {
                 visible: view.editing
                 clip: true
 
+                // the Plasma style paints a framed lineedit box behind every
+                // ScrollView, and its focus ring is blue: that was the border
+                // appearing only while editing
+                background: Item {}
+
                 PlasmaComponents3.TextArea {
                     id: edit
                     width: Math.max(20, scroller.availableWidth)
@@ -403,7 +412,7 @@ Item {
                     cursorVisible: true
                     activeFocusOnPress: true
                     leftPadding: view.textInset
-                    topPadding: view.textInset
+                    topPadding: view.textTopInset
                     rightPadding: view.textInset
 
                     // the Plasma style paints a lineedit SVG plus a blue focus
@@ -482,6 +491,7 @@ Item {
                 anchors.fill: parent
                 visible: !view.editing
                 clip: true
+                background: Item {}
 
                 Text {
                     id: richText
@@ -489,7 +499,7 @@ Item {
                     // availableWidth is the width the content can take
                     width: Math.max(20, richScroll.availableWidth - 2 * view.textInset)
                     x: view.textInset
-                    topPadding: view.textInset
+                    topPadding: view.textTopInset
                     textFormat: Text.RichText
                     text: MD.toHtml(edit.text, view.theme)
                     color: view.fg
