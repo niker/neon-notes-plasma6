@@ -24,9 +24,34 @@ PlasmoidItem {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
-    // runtime state (tabs and files arrive with the tab bar step)
-    property int activeIndex: 0
+    // runtime state; activeSlot is display independent: 0 = nothing shown
+    // (the eye/zen view), 1..n = the n-th entry of `tabs`
+    property int activeSlot: 0
     property string statusText: ""
+
+    // ------------------------------------------------------------ io plumbing
+    property Exec exec: Exec {}
+    property FileStore store: FileStore { exec: root.exec }
+
+    // absolute paths of the open files, in tab order
+    readonly property var tabs: {
+        try {
+            const parsed = JSON.parse(Plasmoid.configuration.files);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    readonly property string currentPath: root.activeSlot >= 1 && root.activeSlot <= tabs.length
+        ? String(tabs[root.activeSlot - 1])
+        : ""
+
+    onTabsChanged: {
+        if (root.activeSlot > tabs.length) {
+            root.activeSlot = tabs.length;
+        }
+    }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     Plasmoid.title: "Neon Notes"
@@ -127,9 +152,27 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
+                NoteView {
+                    id: note
+                    anchors.fill: parent
+                    visible: root.currentPath.length > 0
+                    store: root.store
+                    path: root.currentPath
+                    fg: root.body
+                    accent: root.accent
+                    family: root.mono
+                    pointSize: Plasmoid.configuration.fontSize
+                    boldText: Plasmoid.configuration.boldText
+                    watchMs: Plasmoid.configuration.watchIntervalMs
+
+                    onSaved: root.statusText = "saved"
+                    onExternallyChanged: root.statusText = "external edit"
+                }
+
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: Kirigami.Units.largeSpacing
+                    visible: root.currentPath.length === 0
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter

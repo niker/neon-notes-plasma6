@@ -1,0 +1,49 @@
+# Neon Notes — progress log
+
+Live state of the build. `DESIGN.md` holds the design; this file holds what is
+actually done, verified and pending. Source repo: this folder (git, branch main).
+
+## Verified platform facts (probes in `probe/`, run with
+`timeout 90 python3 probe/run.py <file>.qml` or `python3 probe/lint.py <files>`)
+
+| Fact | Result |
+|---|---|
+| QML validator | no `qmllint`/`qml` binary; use `probe/lint.py` (PyQt6 `QQmlComponent.loadUrl`, reports syntax + unresolved types; resolves Plasma types too, so it is a real check) |
+| Size hints on `PlasmoidItem` | `preferredWidth`/`preferredHeight` do **not** exist in 6.6 (neither bare nor as `Plasmoid.*`); use **`switchWidth` / `switchHeight`** (as org.kde.plasma.kupapplet does) |
+| Attached `Plasmoid.*` API | resolves offscreen: `title`, `backgroundHints`, `status`, `configuration.<key>` all compile |
+| JS in `contents/code/` | ES modules (`export`) are **rejected** ("Unexpected token `export`"); use `.pragma library` + classic functions and `import "code/x.js" as X` |
+| `QtQuick.Dialogs` | available, `FileDialog` instantiates offscreen (no `org.kde.kfiledialog` module on this system) |
+| File read | XHR `GET file:///…` works in plasmashell (`QML_XHR_ALLOW_FILE_READ=1` already set); fallback `/usr/bin/base64 < f` + `Qt.atob` |
+| File write | exec engine pipeline `printf %s <b64> \| /usr/bin/base64 -d > 'path'` (no env var needed) |
+| Git from QML | `P5.DataSource { engine: "executable" }` + `connectSource("<cmd> #neonN")`, results in `newData(source, data)` keys `stdout`, `stderr`, `exit code`; must `disconnectSource` after; always pass `-c user.name=… -c user.email=…` (niker has no git identity) |
+| Programmatic add of a widget | Plasma 6.6 plasmashell exports only `/PlasmaShell`, `/org/kde/plasmashell` (Application/KDBusService) — **no** DBus "add applet"; user adds it from the Add Widgets dialog |
+| Mono fonts present | JetBrains Mono, IBM Plex Mono, DM Mono, Hack, Ubuntu Mono, Ubuntu Sans Mono, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Andale Mono, Nimbus Mono PS |
+
+## Steps
+
+- [x] **1 — skeleton**: `metadata.json`, `config/main.xml` (19 keys), `config/config.qml`,
+  `ConfigAppearance.qml`, `ConfigBehaviour.qml`, `main.qml` (neon frame, glow, scanlines,
+  header, empty-state body), `install.sh`. Lint clean, config keys cross-checked against
+  main.xml, committed `f50d884`, installed to
+  `/home/niker/.local/share/plasma/plasmoids/org.niker.neonnotes` and plasmashell restarted
+  (new pid ok). User has not added the widget yet.
+- [ ] **2 — io**: `ui/Exec.qml`, `ui/FileStore.qml` (read/write + exists), editor pane,
+  persist open files in `Plasmoid.configuration.files`.
+- [ ] **3 — markdown**: `code/neonmd.js` renderer (headings, lists, bold/italic/code,
+  quotes, links) with clickable `- [ ]` / `- [x]`, edit ⇄ render toggle.
+- [ ] **4 — tabs**: `ui/TabBar.qml`: eye/zen tab (raises transparency, empty pane), file
+  tabs labelled from first-line `> heading` else filename, trailing `+` tab, right-click →
+  rename / close (confirm, never delete), remember `activeTab`.
+- [ ] **5 — git + watch**: `ui/GitCtl.qml` (init -b main / add / commit / push / status),
+  bootstrap rules on add-file, 1 s content poll, auto-commit every
+  `commitIntervalMinutes` when changed, optional auto-push, status line.
+- [ ] **6 — polish**: caret/selection colours, hover states, keyboard (Ctrl+S, Tab),
+  compact representation, first-run hint.
+
+## How to install / reload
+
+```
+./install.sh            # rsync src -> ~/.local/share/plasma/plasmoids/org.niker.neonnotes
+                        # atomic swap, chown niker, then restart plasmashell (desktop flashes)
+./install.sh --no-restart --dry-run
+```
