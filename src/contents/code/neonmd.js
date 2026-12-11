@@ -98,7 +98,10 @@ function toHtml(text, th) {
         }
 
         if (line.trim().length === 0) {
-            out.push("<br/>");
+            // the join below already supplies one break per line, so an empty
+            // element here is exactly one blank row - pushing a second <br/>
+            // made every blank line take two rows in the rendered view
+            out.push("");
             continue;
         }
 
