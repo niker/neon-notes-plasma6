@@ -76,10 +76,6 @@
       <weight>50</weight>
     </entry>
 
-    <entry name="editColor" type="String">
-      <label>Panel border colour while the note is being edited.</label>
-      <default>#3AA0FF</default>
-    </entry>
 
     <entry name="glow" type="Bool">
       <label>Draw the neon glow around the panel border.</label>

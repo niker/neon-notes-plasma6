@@ -36,7 +36,6 @@ Kirigami.FormLayout {
     property alias cfg_zenOpacity: zenSlider.value
     property alias cfg_glow: glowCheck.checked
     property alias cfg_scanlines: scanlineCheck.checked
-    property alias cfg_editColor: editColour.text
     property alias cfg_textGlow: glowSlider.value
 
     function col(text, fallback) {
@@ -151,26 +150,6 @@ Kirigami.FormLayout {
             id: bgColour
             Layout.fillWidth: true
             placeholderText: "#060A0F"
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        PlasmaComponents3.Label {
-            text: "Edit border"
-        }
-        Rectangle {
-            width: Kirigami.Units.gridUnit * 2
-            height: Kirigami.Units.gridUnit * 2
-            radius: 2
-            border.width: 1
-            border.color: Kirigami.Theme.neutralTextColor
-            color: page.isHex(editColour.text) ? editColour.text : "transparent"
-        }
-        PlasmaComponents3.TextField {
-            id: editColour
-            Layout.fillWidth: true
-            placeholderText: "#3AA0FF"
         }
     }
 

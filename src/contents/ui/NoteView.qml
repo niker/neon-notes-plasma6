@@ -118,6 +118,11 @@ Item {
         view.saveNow();
     }
 
+    // the rendered view and the editor must put every glyph on exactly the same
+    // pixel, otherwise switching to edit mode reflows the text and it visibly
+    // jumps. Both items therefore share one inset and one content width.
+    readonly property real textInset: Kirigami.Units.smallSpacing * 1.5
+
     // drop into the editor with the caret where the user clicked
     //
     // A widget sitting on the desktop is not always in the active window, and
@@ -397,8 +402,9 @@ Item {
                     persistentSelection: true
                     cursorVisible: true
                     activeFocusOnPress: true
-                    leftPadding: Kirigami.Units.smallSpacing
-                    topPadding: Kirigami.Units.smallSpacing
+                    leftPadding: view.textInset
+                    topPadding: view.textInset
+                    rightPadding: view.textInset
 
                     // the halo belongs to the text item's own layer, so it can
                     // never drift out of register with the glyphs; a separate
@@ -475,8 +481,9 @@ Item {
                     id: richText
                     // the Plasma ScrollView has no "viewport" member here; its
                     // availableWidth is the width the content can take
-                    width: Math.max(20, richScroll.availableWidth - 2 * Kirigami.Units.smallSpacing)
-                    x: Kirigami.Units.smallSpacing
+                    width: Math.max(20, richScroll.availableWidth - 2 * view.textInset)
+                    x: view.textInset
+                    topPadding: view.textInset
                     textFormat: Text.RichText
                     text: MD.toHtml(edit.text, view.theme)
                     color: view.fg

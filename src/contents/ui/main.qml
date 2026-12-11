@@ -23,7 +23,6 @@ PlasmoidItem {
     readonly property color accent: validColor(Plasmoid.configuration.accentColor, "#39E6C8")
     readonly property color body: validColor(Plasmoid.configuration.textColor, "#8FF7D4")
     readonly property color backdrop: validColor(Plasmoid.configuration.bgColor, "#060A0F")
-    readonly property color editBorder: validColor(Plasmoid.configuration.editColor, "#3AA0FF")
     readonly property string mono: Plasmoid.configuration.fontFamily.length > 0
         ? Plasmoid.configuration.fontFamily : "JetBrains Mono"
 
@@ -394,9 +393,10 @@ PlasmoidItem {
             radius: 3
             color: root.alpha(root.backdrop, panel.targetOpacity)
             border.width: 1
-            border.color: note.editing
-                ? root.alpha(root.editBorder, 0.85)
-                : root.alpha(root.accent, 0.55)
+            // the frame does not announce the edit mode: a colour change here
+            // read as a blue box around the note and the footer already says
+            // whether the pane is in view or edit state
+            border.color: root.alpha(root.accent, 0.55)
             Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
             Behavior on border.color { ColorAnimation { duration: 180 } }
             Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
