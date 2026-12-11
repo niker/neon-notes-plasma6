@@ -130,12 +130,12 @@ Kirigami.FormLayout {
         PlasmaComponents3.SpinBox {
             id: autoRollupSpin
             from: 15
-            to: 900
+            to: 3600
             stepSize: 15
             Layout.preferredWidth: Kirigami.Units.gridUnit * 6
         }
         PlasmaComponents3.Label {
-            text: "seconds without interaction (max 900)"
+            text: "seconds without interaction"
         }
     }
 
@@ -143,13 +143,6 @@ Kirigami.FormLayout {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Information
         text: "The roll-up button hides the note body and leaves only the tab strip visible. The space the widget occupies on the desktop does not change."
-    }
-
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        visible: autoRollupCheck.checked
-        type: Kirigami.MessageType.Information
-        text: "Idle counting restarts on every tab click, rename and edit session; editing the text never rolls up by itself."
     }
 
     Kirigami.InlineMessage {

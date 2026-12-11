@@ -140,7 +140,7 @@
       <label>Seconds without interaction before the panel rolls up.</label>
       <default>300</default>
       <minValue>15</minValue>
-      <maxValue>900</maxValue>
+      <maxValue>3600</maxValue>
     </entry>
 
     <entry name="watchIntervalMs" type="Int" hidden="true">
