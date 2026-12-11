@@ -25,8 +25,9 @@ RowLayout {
 
     signal tabPicked(int slot)
     signal addRequested()
-    signal renameRequested(string path)
-    signal closeRequested(string path)
+    // right click, or the "more" button on the selected tab: the owner shows
+    // its own inline actions, this bar never opens a popup itself
+    signal actionsRequested(string path)
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -42,9 +43,6 @@ RowLayout {
         }
         return bar.fileName(path).replace(/\.(md|markdown|txt)$/i, "");
     }
-
-    // the file the context menu belongs to
-    property string menuPath: ""
 
     function pickZen() {
         bar.tabPicked(0);
@@ -74,12 +72,11 @@ RowLayout {
             label: bar.labelFor(tabPath)
             tip: tabPath
             active: bar.activeSlot === fileTab.slotOf
+            showMore: bar.activeSlot === fileTab.slotOf
 
             onClicked: bar.tabPicked(fileTab.slotOf)
-            onRightClicked: {
-                bar.menuPath = fileTab.tabPath;
-                tabMenu.open();
-            }
+            onRightClicked: bar.actionsRequested(fileTab.tabPath)
+            onMoreClicked: bar.actionsRequested(fileTab.tabPath)
         }
     }
 
@@ -95,22 +92,6 @@ RowLayout {
         Layout.fillWidth: true
     }
 
-    // one shared context menu for every file tab
-    PlasmaComponents3.Menu {
-        id: tabMenu
-
-        PlasmaComponents3.MenuItem {
-            text: "rename tab\u2026"
-            font.family: bar.family
-            onTriggered: bar.renameRequested(bar.menuPath)
-        }
-        PlasmaComponents3.MenuItem {
-            text: "close tab"
-            font.family: bar.family
-            onTriggered: bar.closeRequested(bar.menuPath)
-        }
-    }
-
     // ------------------------------------------------------------- tab piece
     component NeonTab: Rectangle {
         id: tab
@@ -118,9 +99,11 @@ RowLayout {
         property string label: ""
         property string tip: ""
         property bool active: false
+        property bool showMore: false
 
         signal clicked()
         signal rightClicked()
+        signal moreClicked()
 
         Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
         Layout.minimumWidth: Kirigami.Units.gridUnit
@@ -128,7 +111,8 @@ RowLayout {
         // a Rectangle has no implicit size, so the row layout would otherwise
         // give every tab zero width and the labels would vanish
         Layout.preferredWidth: Math.max(Layout.minimumWidth,
-            tabLabel.implicitWidth + 2 * Kirigami.Units.smallSpacing)
+            tabLabel.implicitWidth + 2 * Kirigami.Units.smallSpacing
+            + (tab.showMore ? moreButton.width + Kirigami.Units.smallSpacing : 0))
         radius: 2
         color: hover.hovered || tab.active
             ? Qt.alpha(bar.accent, tab.active ? 0.16 : 0.08)
@@ -138,7 +122,7 @@ RowLayout {
         PlasmaComponents3.Label {
             id: tabLabel
             anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.right: tab.showMore ? moreButton.left : parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Kirigami.Units.smallSpacing
             anchors.rightMargin: Kirigami.Units.smallSpacing
@@ -180,6 +164,41 @@ RowLayout {
                 } else {
                     tab.clicked();
                 }
+            }
+        }
+
+        // Popups are unreliable from a desktop applet, so the selected tab
+        // carries its own actions button; it is declared after the MouseArea so
+        // that it stays on top and keeps its clicks. Right button still falls
+        // through to the MouseArea below.
+        Rectangle {
+            id: moreButton
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: Kirigami.Units.smallSpacing / 2
+            width: moreGlyph.implicitWidth + Kirigami.Units.smallSpacing
+            height: moreGlyph.implicitHeight + Kirigami.Units.smallSpacing
+            visible: tab.showMore
+            radius: 2
+            color: moreHover.pressed ? Qt.alpha(bar.accent, 0.35)
+                : moreHover.hovered ? Qt.alpha(bar.accent, 0.18) : "transparent"
+
+            PlasmaComponents3.Label {
+                id: moreGlyph
+                anchors.centerIn: parent
+                text: "\u22EF"
+                color: bar.fg
+                font.family: bar.family
+                font.pointSize: Math.max(8, bar.pointSize - 1)
+            }
+
+            HoverHandler {
+                id: moreHover
+                cursorShape: Qt.PointingHandCursor
+            }
+
+            TapHandler {
+                onTapped: tab.moreClicked()
             }
         }
     }
