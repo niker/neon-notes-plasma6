@@ -1,69 +1,91 @@
 # Neon Notes
 
-A Plasma 6 desktop widget for fast markdown notes and to-do lists, styled as a
-dark, semi-transparent neon terminal.
+Markdown sticky notes for the KDE Plasma desktop, styled as a dark neon
+terminal. Each tab is a plain `.md` file on disk, and every tab's folder is
+kept under git by the widget itself — so a note you scribbled at 2 am can be
+diffed, rolled back, or pushed to a remote later.
 
-Inspired by the classic sticky-notes plasmoid, but built around plain `.md`
-files that are versioned with a local git repository.
+![Neon Notes in action](docs/screenshot.png)
 
-## Features
+## What it does
 
-- **Plain files, no database** — the widget edits markdown files you choose;
-  anything else can keep editing them too.
-- **Automatic git versioning** — when you add a file the widget adopts its
-  folder: `git init` if needed, then `git add`/`commit`. Edits are saved
-  immediately and committed on an interval (default 5 min) only when the
-  content actually changed. Optional auto-push, disabled by default.
-- **Tabs per file** — a minimal top bar switches between notes. A tab is named
-  from the first line of the file if it is a markdown quote heading
-  (`> Work`), otherwise from the file name. Right-click a tab to rename or
-  close it (closing never deletes the file).
-- **Live markdown rendering** — headings, emphasis, code, blockquotes, tables,
-  lists and clickable checkboxes (`- [ ]` / `- [x]`).
-- **Zen tab** — the first tab holds an eye icon: it blanks the pane and raises
-  transparency so the widget recedes into the desktop.
-- **Roll-up** — collapse the widget down to just its tab bar, rolled to the top
-  or bottom, animated; the space it occupies stays reserved.
-- **Configurable** — font family and size, text/accent/glow colours, background,
-  transparency, scanlines, glow strength, commit interval, auto-push, zen tab
-  visibility.
-
-## Install
-
-```sh
-./install.sh
-```
-
-This syncs `src/` into `~/.local/share/plasma/plasmoids/eu.elite-force.neon-notes`
-(keeping a timestamped tarball in `backup/`) and restarts `plasmashell` for the
-current desktop user. Then: right-click the desktop → *Edit Desktop…* →
-*Add Widgets…* → **Neon Notes**.
+- **Markdown notes with live formatting** — headings, bold/italic, code, links,
+  tables and lists are rendered; click anywhere in the text to edit it as raw
+  Markdown, click outside (or press Escape) to render again.
+- **Clickable to-dos** — `- [ ] buy milk` / `- [x] ship it`; clicking the box
+  toggles it and saves.
+- **Tabs for several files** — the `+` tab opens or creates a Markdown file in
+  any folder. A tab is named after the file, or after its first line if that
+  line is a `> quote` heading. Right-click a tab to rename it or remove it from
+  the widget (the file itself is never deleted).
+- **The eye tab** — the first tab, `◎`, makes the panel nearly transparent and
+  shows nothing, so the widget can sit on the desktop as quiet furniture.
+- **Roll-up** — the ▾ button folds the note away and leaves only the tab strip;
+  it can also fold itself away after a configurable idle period.
+- **Versioned by git** — when you add a file the widget creates or adopts a git
+  repository in that folder, commits the file, then commits changed text every
+  5 minutes (configurable). Push is opt-in.
+- **Watches for external changes** — edit the same file in your editor or sync
+  it with git and the widget reloads it instead of overwriting you.
+- **Per-widget settings** — font, size, bold, text/accent colours, background
+  colour and transparency, glow, scanlines, commit interval, auto-push, hide
+  the eye tab, roll-up direction and idle auto roll-up.
 
 ## Requirements
 
-- KDE Plasma 6 (`org.kde.plasma.plasma5support` for the `executable` data
-  engine, which is how all file and git I/O happens — no compiled helper).
-- `git`, `base64`, `stat`, `mkdir` on `PATH`.
+KDE Plasma 6 (built and tested on 6.6) and `git` in `PATH`.
 
-## Layout
+## Install
 
-```
-src/                      the plasmoid package (installed verbatim)
-  contents/ui/main.qml     root: tabs, state, timers, git wiring
-  contents/ui/TabBar.qml   tab strip incl. zen and "+" tabs
-  contents/ui/NoteView.qml editor + rendered view, todo toggling
-  contents/ui/FileStore.qml read/write/poll through the exec engine
-  contents/ui/GitCtl.qml   init / add / commit / push
-  contents/code/neonmd.js  markdown -> rich text + heading-label helpers
-  contents/config/         config schema and configuration pages
-probe/                    offscreen QML probes used during development
+Grab `neon-notes-<version>.plasmoid` from the
+[latest release](https://github.com/niker/neon-notes-plasma6/releases) and run:
+
+```bash
+kpackagetool6 -t Plasma/Applet -i neon-notes-1.0.0.plasmoid
 ```
 
-## Development
+Or without a terminal: right-click the desktop → **Add Widgets** →
+**Add New Widget** → **Install from Local File…** and pick the downloaded file.
 
-`probe/run.py` loads a QML file in `QT_QPA_PLATFORM=offscreen` with the system
-PyQt6 bindings, which is how the I/O and git layers are tested without a live
-session. `probe/lint.py` runs `qmllint`-style checks over the sources.
+Then add it to the desktop: right-click the desktop → **Add Widgets** → search
+for **Neon Notes** → drag it onto the desktop. The widget is a normal Plasma
+applet, so it can also live in a panel or on a Plasma Mobile/desktop folder.
+
+To update an installed copy, install the newer `.plasmoid` file the same way and
+restart the shell (`systemctl --user restart plasma-plasmashell.service`) or log
+out and back in. To remove it:
+`kpackagetool6 -t Plasma/Applet -r eu.elite-force.neon-notes`.
+
+## First run
+
+The empty widget shows a `+`: click it, choose a folder, then either pick an
+existing `.md` file or type a new name. If the folder is already a git
+repository the file is committed into it; if it is not, the widget runs
+`git init` there and commits the file. Nothing else in that folder is touched.
+
+## Using it
+
+| Action | How |
+| --- | --- |
+| Edit text | click in the note, type, then click outside / Escape to render |
+| Toggle a to-do | click its checkbox |
+| Switch file | click a tab; `◎` for the transparent empty view, `+` for another file |
+| Rename or remove a tab | right-click the tab |
+| Roll up / down | the ▾ / ▴ button at the end of the strip |
+| Settings | right-click the widget → **Neon Notes** → *Configure…* |
+
+Automatic commits are authored as `neon-notes <neon-notes@local>` unless you set
+your own name and e-mail in the settings; they only run when the text actually
+changed.
+
+## Build it yourself
+
+```bash
+./package.sh          # -> dist/neon-notes-<version>.plasmoid
+```
+
+The repository also carries `install.sh`, a development helper that swaps the
+widget straight into `~/.local/share/plasma/plasmoids/` and restarts the shell.
 
 ## License
 
