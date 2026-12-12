@@ -13,8 +13,6 @@ Markdown sticky notes with multiple tabs for the KDE Plasma desktop.
 - Periodic GIT auto-commit/push.
 - Watches and reloads external changes.
 
-![Amber Minimal](docs/screenshot.png)
-
 ## Looks
 
 ![Theme tour](docs/neon-notes-themes.gif)
