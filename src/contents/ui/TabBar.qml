@@ -74,7 +74,9 @@ RowLayout {
 
             label: bar.labelFor(tabPath)
             tip: tabPath
-            active: bar.activeSlot === fileTab.slotOf
+            // rolled up there is no "current" note on screen, so the last used
+            // tab must not stay lit - it lights up when the panel opens again
+            active: bar.activeSlot === fileTab.slotOf && !bar.compact
 
             onClicked: bar.tabPicked(fileTab.slotOf)
             // the right button is the only way in: a tab carries no glyph
