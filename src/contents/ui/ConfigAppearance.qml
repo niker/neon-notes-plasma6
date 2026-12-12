@@ -549,8 +549,15 @@ Kirigami.FormLayout {
     // it scrolls inside a fixed box, so a big font never gets cut off.
     Rectangle {
         id: previewHost
+
+        // A FormLayout row only copies its width onto the item (see the
+        // container's onWidthChanged), so the box has to carry its own height -
+        // Layout.preferredHeight alone reserves the gap but leaves us 0 px tall.
+        readonly property real boxHeight: Kirigami.Units.largeSpacing * 2 + 260
+        height: boxHeight
+        implicitHeight: boxHeight
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.largeSpacing * 2 + 260
+        Layout.preferredHeight: boxHeight
         color: "transparent"
         clip: true
 
