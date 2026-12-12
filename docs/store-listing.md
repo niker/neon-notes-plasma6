@@ -1,0 +1,53 @@
+# KDE Store listing — paste-ready fields
+
+Store: https://store.kde.org (login with your KDE Identity account)
+Category must be under **Plasma 6 Extensions** — that is the filter Plasma's
+"Get New Widgets" provider sends (`Categories=Plasma 6 Extensions` in
+`/usr/share/knsrcfiles/plasmoids.knsrc`).
+
+| Field | Value |
+| --- | --- |
+| Name | Neon Notes |
+| Category | Plasma 6 Extensions → Applets (Widgets) |
+| Version | 1.0.0 |
+| License | Apache-2.0 |
+| File to upload | `dist/neon-notes-1.0.0.plasmoid` (zip, do not re-tar) |
+| Screenshot | `docs/screenshot.png` |
+| Homepage / VCS | https://github.com/niker/neon-notes-plasma6 |
+| Donations | your KDE Connect / PayPal link, optional |
+
+## Short description (one line)
+
+Markdown sticky notes with tabs, clickable to-dos and automatic git history,
+styled as a dark neon terminal.
+
+## Full description
+
+Neon Notes puts Markdown scratchpads on your desktop: every tab is a plain
+`.md` file, rendered with neon-terminal styling and editable in place — click
+the text to edit raw Markdown, click away (or press Escape) to render again.
+
+- Tabs for several files; the `+` tab opens or creates any Markdown file. Name
+  a tab with a `> quote` heading on the first line, right-click a tab to rename
+  it or remove it from the widget (the file itself is never deleted).
+- Clickable to-dos: `- [ ] buy milk` / `- [x] ship it`. Toggling saves at once.
+- Versioned by git: adding a file creates or adopts a git repository in its
+  folder and commits it; changed text is committed every 5 minutes
+  (configurable), push is opt-in. Nothing leaves your machine unless you
+  enable it.
+- Watches for external changes — edit the same file in your editor or sync it
+  with git and the widget reloads instead of overwriting you.
+- The eye tab makes the panel nearly transparent and shows nothing, so the
+  widget can sit on the desktop as quiet furniture. Roll-up folds the note
+  away to just the tab strip, optionally after an idle period.
+- Fully configurable: font, size, text/accent colours, background colour and
+  transparency, glow, scanlines, commit interval, auto-push, hide the eye tab,
+  roll direction and idle auto roll-up.
+
+Requires a git binary in PATH (used for history) and KDE Plasma 6; tested on
+Plasma 6.6. Pure QML/JS — the package contains no compiled binaries.
+
+## Store search keywords
+
+markdown notes sticky todo checklist tasks terminal neon retro cyberpunk git
+privacy journal scratchpad writing
