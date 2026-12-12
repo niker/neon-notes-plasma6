@@ -478,12 +478,14 @@ Kirigami.FormLayout {
     // The same chrome the widget draws: translucent frame with the configured
     // radius and border, accent halo, scanlines, a tab strip with the neon
     // underline and the heading plus todo lines of a note. A plain Column holds
-    // the content - a ColumnLayout in a FormLayout row collapsed its rows.
+    // the content - a ColumnLayout in a FormLayout row collapsed its rows - and
+    // it scrolls inside a fixed box, so a big font never gets cut off.
     Rectangle {
         id: previewHost
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.largeSpacing * 2 + previewCol.height
+        Layout.preferredHeight: Kirigami.Units.largeSpacing * 2 + 260
         color: "transparent"
+        clip: true
 
         MultiEffect {
             anchors.fill: previewFrame
@@ -504,6 +506,7 @@ Kirigami.FormLayout {
                 Math.max(0.05, opacitySlider.value))
             border.width: borderSpin.value
             border.color: page.rgba(page.col(accentColour.text, "#39E6C8"), 0.55)
+            clip: true
 
             Canvas {
                 anchors.fill: parent
@@ -530,12 +533,18 @@ Kirigami.FormLayout {
             }
         }
 
-        Column {
-            id: previewCol
-            x: Kirigami.Units.largeSpacing
-            y: Kirigami.Units.largeSpacing
-            width: Math.max(40, previewHost.width - Kirigami.Units.largeSpacing * 2)
-            spacing: Kirigami.Units.smallSpacing
+        Flickable {
+            id: pvScroll
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.largeSpacing
+            contentWidth: width
+            contentHeight: previewCol.height
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: previewCol
+                width: Math.max(40, pvScroll.width)
+                spacing: Kirigami.Units.smallSpacing
 
             // tab strip: the selected tab carries the neon underline
             Item {
@@ -615,11 +624,27 @@ Kirigami.FormLayout {
                 PlasmaComponents3.Label {
                     id: pvBody
                     width: parent.width
-                    text: "- [x] sharp and readable\n- [ ] tweak me in the config"
+                    text: "- [x] sharp and readable\n- [ ] tweak me in the config\n" + "- [ ] scroll me when the font is large"
                     color: page.col(textColour.text, "#8FF7D4")
                     font.family: fontCombo.displayText
                     font.pointSize: fontSize.value
                     font.bold: boldCheck.checked
+                }
+            }
+            }
+        }
+
+        PlasmaComponents3.ScrollBar {
+            anchors.right: parent.right
+            anchors.rightMargin: 2
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            visible: previewCol.height > pvScroll.height + 1
+            size: Math.max(0.06, pvScroll.height / Math.max(1, previewCol.height))
+            position: pvScroll.visibleArea.yPosition
+            onPositionChanged: {
+                if (pressed) {
+                    pvScroll.contentY = position * previewCol.height;
                 }
             }
         }
