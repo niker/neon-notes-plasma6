@@ -1,35 +1,20 @@
 # Neon Notes
 
-Markdown sticky notes for the KDE Plasma desktop, styled as a dark neon
-terminal. Each tab is a plain `.md` file on disk, and every tab's folder is
-kept under git by the widget itself — so a note you scribbled at 2 am can be
-diffed, rolled back, or pushed to a remote later.
+Markdown sticky notes with multiple tabs for the KDE Plasma desktop.
+
+## Features
+
+- Use any plain `.md` file as tab content and GIT repo for history and backups.
+- Full markdown support with clickable `- [ ] todo items`
+- Customizable fonts, colors and effects.
+- Privacy tab that hides your notes.
+- Rollup collapses the widget up or down to just a minimal tab selector.
+- Auto-rollup after some time for privacy.
+- Periodic GIT auto-commit/push.
+- Watches and reloads external changes.
 
 ![Neon Notes in action](docs/screenshot.png)
 
-## What it does
-
-- **Markdown notes with live formatting** — headings, bold/italic, code, links,
-  tables and lists are rendered; click anywhere in the text to edit it as raw
-  Markdown, click outside (or press Escape) to render again.
-- **Clickable to-dos** — `- [ ] buy milk` / `- [x] ship it`; clicking the box
-  toggles it and saves.
-- **Tabs for several files** — the `+` tab opens or creates a Markdown file in
-  any folder. A tab is named after the file, or after its first line if that
-  line is a `> quote` heading. Right-click a tab to rename it or remove it from
-  the widget (the file itself is never deleted).
-- **The eye tab** — the first tab, `◎`, makes the panel nearly transparent and
-  shows nothing, so the widget can sit on the desktop as quiet furniture.
-- **Roll-up** — the ▾ button folds the note away and leaves only the tab strip;
-  it can also fold itself away after a configurable idle period.
-- **Versioned by git** — when you add a file the widget creates or adopts a git
-  repository in that folder, commits the file, then commits changed text every
-  5 minutes (configurable). Push is opt-in.
-- **Watches for external changes** — edit the same file in your editor or sync
-  it with git and the widget reloads it instead of overwriting you.
-- **Per-widget settings** — font, size, bold, text/accent colours, background
-  colour and transparency, glow, scanlines, commit interval, auto-push, hide
-  the eye tab, roll-up direction and idle auto roll-up.
 
 ## Requirements
 
