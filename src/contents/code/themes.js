@@ -186,6 +186,14 @@ var BUILTIN = [
         }
     },
     {
+        name: "Amber Minimal",
+        theme: {
+            textColor: "#FFB65C", accentColor: "#FFD166", bgColor: "#140A02",
+            bgOpacity: 0.9, zenOpacity: 0.25, glow: true, textGlow: 65,
+            scanlines: true, frameRadius: 0, borderWidth: 0
+        }
+    },
+    {
         name: "Terminal Green",
         theme: {
             textColor: "#7CFFA0", accentColor: "#2BE86B", bgColor: "#02100A",

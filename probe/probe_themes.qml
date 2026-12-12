@@ -8,7 +8,7 @@ Item {
             if (!cond) { fail++; console.log("FAIL " + label); }
         }
 
-        ck(T.builtinNames().length === 7, "seven builtins");
+        ck(T.builtinNames().length === 8, "eight builtins");
         ck(T.isBuiltinName("Post-it"), "postit is builtin");
         ck(!T.isBuiltinName("My Thing"), "user name not builtin");
 
