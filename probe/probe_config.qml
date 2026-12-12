@@ -58,7 +58,36 @@ Item {
             + " applied=" + page.selectedTheme());
         page.themeMsg = "Saved \"Mine\"";
         log("CFG_OK");
-        Qt.quit();
+    }
+
+    // the Save button on a built-in: "Post-it" -> "Post-it (copy)"
+    function saveCopy() {
+        page.pickTheme("Post-it");
+        page.doSave();
+    }
+
+    // Rename on the copy (the custom path), plus the url helper
+    function renameFlow() {
+        log("after save names=" + JSON.stringify(page.themes.names)
+            + " msg=" + page.themeMsg);
+        const idx = page.themeIndex("Post-it (copy)");
+        log("copyIndex=" + idx + " builtin=" + page.themeOptions[idx].builtin);
+        page.pickTheme("Post-it (copy)");
+        page.beginRename();
+        log("renameOpen=" + page.renameOpen);
+        page.commitRename();
+        log("pathOf=" + page.pathOf("file:///tmp/nhome/neon%20a.yaml"));
+    }
+
+    function finish() {
+        log("after rename names=" + JSON.stringify(page.themes.names)
+            + " msg=" + page.themeMsg);
+        page.themes.exportTo(page.pathOf("file:///tmp/nhome/exp.yaml"),
+            "Post-it (copy)", function(okFlag, msg) {
+                host.log("export=" + okFlag + " " + msg);
+                host.log("FLOW_OK");
+                Qt.quit();
+            });
     }
 
     Timer {
@@ -74,7 +103,25 @@ Item {
     }
 
     Timer {
-        interval: 3600
+        interval: 3200
+        running: true
+        onTriggered: host.saveCopy()
+    }
+
+    Timer {
+        interval: 3900
+        running: true
+        onTriggered: host.renameFlow()
+    }
+
+    Timer {
+        interval: 4500
+        running: true
+        onTriggered: host.finish()
+    }
+
+    Timer {
+        interval: 4900
         running: true
         onTriggered: {
             host.log("TIMEOUT options=" + page.themeOptions.length);

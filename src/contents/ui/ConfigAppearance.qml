@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Dialogs
 
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
@@ -119,14 +120,65 @@ Kirigami.FormLayout {
         applyTheme(themeNameAt(i));
     }
 
-    // <home>/neon-notes-<name>.yaml, the suggested export target
-    function exportPathFor(name) {
-        if (themes.dir.length === 0) {
-            return "";
+    // the rename row stays hidden until Rename is pressed
+    property bool renameOpen: false
+
+    // writes the look above into a theme file, then selects it
+    function saveUnder(name) {
+        page.themes.saveAs(name, page.screenTheme(), function(okFlag, msg) {
+            page.themeMsg = msg;
+            if (okFlag) {
+                page.pickTheme(name);
+            }
+        });
+    }
+
+    // a built-in can never change, so saving one makes "<name> (copy)"
+    function doSave() {
+        const cur = page.selectedTheme();
+        page.saveUnder(page.selectionIsBuiltin()
+            ? page.themes.freeName(cur + " (copy)")
+            : cur);
+    }
+
+    function beginRename() {
+        renameName.text = page.selectionIsBuiltin()
+            ? page.selectedTheme() + " (copy)"
+            : page.selectedTheme();
+        page.renameOpen = true;
+        renameName.forceActiveFocus();
+    }
+
+    // built-in target names are refused by the store; renaming a built-in
+    // leaves it alone and creates the copy you typed
+    function commitRename() {
+        const cur = page.selectedTheme();
+        const raw = String(renameName.text).trim();
+        if (page.selectionIsBuiltin()) {
+            if (page.themes.has(raw)) {
+                page.themeMsg = "\"" + raw + "\" already exists.";
+                return;
+            }
+            page.saveUnder(raw);
+            page.renameOpen = false;
+            return;
         }
-        const home = themes.dir.replace("/.config/neon-notes/themes", "");
-        return home + "/neon-notes-"
-            + String(name).replace(/[^A-Za-z0-9._+-]/g, "-") + ".yaml";
+        page.themes.rename(cur, raw, function(okFlag, msg) {
+            page.themeMsg = msg;
+            if (okFlag) {
+                page.pickTheme(raw);
+                page.renameOpen = false;
+            }
+        });
+    }
+
+    // a file:// url as a local path; urlToPath() is missing in plasmashell
+    function pathOf(url) {
+        let s = String(url);
+        if (s.indexOf("file://") === 0) {
+            s = s.slice(7);
+        }
+        return decodeURIComponent(s);
     }
 
     Connections {
@@ -178,31 +230,16 @@ Kirigami.FormLayout {
             })
             onActivated: function(index) {
                 page.pickTheme(page.themeNameAt(index));
-                themePath.text = page.exportPathFor(page.selectedTheme());
+                page.renameOpen = false;
             }
         }
         PlasmaComponents3.Button {
-            text: "Save as"
-            onClicked: page.themes.saveAs(themeNewName.text, page.screenTheme(),
-                function(okFlag, msg) {
-                    page.themeMsg = msg;
-                    if (okFlag) {
-                        page.pickTheme(themeNewName.text);
-                        themeNewName.text = "";
-                    }
-                })
+            text: "Save"
+            onClicked: page.doSave()
         }
         PlasmaComponents3.Button {
             text: "Rename"
-            visible: !page.selectionIsBuiltin()
-            onClicked: page.themes.rename(page.selectedTheme(), themeNewName.text,
-                function(okFlag, msg) {
-                    page.themeMsg = msg;
-                    if (okFlag) {
-                        page.pickTheme(themeNewName.text);
-                        themeNewName.text = "";
-                    }
-                })
+            onClicked: page.beginRename()
         }
         PlasmaComponents3.Button {
             text: "Remove"
@@ -213,42 +250,28 @@ Kirigami.FormLayout {
         }
     }
 
+    // only here while renaming: the current name, ready to edit
     RowLayout {
         Layout.fillWidth: true
+        visible: page.renameOpen
         PlasmaComponents3.Label {
             text: "Name"
         }
         PlasmaComponents3.TextField {
-            id: themeNewName
+            id: renameName
             Layout.fillWidth: true
-            placeholderText: page.selectionIsBuiltin()
-                ? "save the look above as a new theme"
-                : "new name for \"" + page.selectedTheme() + "\""
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        PlasmaComponents3.Label {
-            text: "Yaml"
-        }
-        PlasmaComponents3.TextField {
-            id: themePath
-            Layout.fillWidth: true
-            placeholderText: "/path/to/theme.yaml"
+            placeholderText: "built-in names are reserved"
+            onAccepted: page.commitRename()
+            Keys.onEscapePressed: page.renameOpen = false
         }
         PlasmaComponents3.Button {
-            text: "Export"
-            onClicked: page.themes.exportTo(themePath.text, page.selectedTheme(),
-                function(okFlag, msg) {
-                    page.themeMsg = msg;
-                })
+            text: "Save"
+            onClicked: page.commitRename()
         }
         PlasmaComponents3.Button {
-            text: "Import"
-            onClicked: page.themes.importFrom(themePath.text, function(okFlag, msg) {
-                page.themeMsg = msg;
-            })
+            text: "\u2715"
+            flat: true
+            onClicked: page.renameOpen = false
         }
     }
 
@@ -262,6 +285,50 @@ Kirigami.FormLayout {
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
+        Item {
+            Layout.fillWidth: true
+        }
+        PlasmaComponents3.Button {
+            text: "Export\u2026"
+            onClicked: {
+                exportDialog.fileMode = 1;   // FileDialog.Save
+                exportDialog.open();
+            }
+        }
+        PlasmaComponents3.Button {
+            text: "Import\u2026"
+            onClicked: {
+                importDialog.fileMode = 0;   // FileDialog.Open
+                importDialog.open();
+            }
+        }
+    }
+
+    // the file pickers: QtQuick.Dialogs, mode set from js because the enums
+    // are not reachable from QML here
+    FileDialog {
+        id: exportDialog
+        title: "Export \"" + page.selectedTheme() + "\""
+        nameFilters: ["Theme files (*.yaml *.yml)", "All files (*)"]
+        defaultSuffix: "yaml"
+        currentFolder: page.themes.dir.length > 0
+            ? "file://" + page.themes.dir : "file:///"
+        onAccepted: page.themes.exportTo(page.pathOf(exportDialog.selectedFile),
+            page.selectedTheme(), function(okFlag, msg) {
+                page.themeMsg = msg;
+            })
+    }
+
+    FileDialog {
+        id: importDialog
+        title: "Import a theme"
+        nameFilters: ["Theme files (*.yaml *.yml)", "All files (*)"]
+        currentFolder: page.themes.dir.length > 0
+            ? "file://" + page.themes.dir : "file:///"
+        onAccepted: page.themes.importFrom(page.pathOf(importDialog.selectedFile),
+            function(okFlag, msg) {
+                page.themeMsg = msg;
+            })
     }
 
     Item {
