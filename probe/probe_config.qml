@@ -17,6 +17,22 @@ Item {
         console.log("CFG " + m);
     }
 
+    // a user theme of our own, so the dropdown has both kinds to offer
+    function seed() {
+        if (page.themes.dir.length === 0) {
+            log("FAIL theme folder not resolved");
+            Qt.quit();
+            return;
+        }
+        page.themes.saveAs("Mine", {
+            textColor: "#FF00AA", accentColor: "#00FFFF", bgColor: "#101014",
+            bgOpacity: 0.9, zenOpacity: 0.2, glow: true, textGlow: 80,
+            scanlines: false, frameRadius: 4, borderWidth: 2
+        }, function(okFlag, msg) {
+            host.log("seed=" + okFlag + " " + msg);
+        });
+    }
+
     function poke() {
         log("dir=" + page.themes.dir + " options=" + page.themeOptions.length
             + " names=" + JSON.stringify(page.themes.names));
@@ -27,6 +43,8 @@ Item {
         }
         const idx = page.themeIndex("Mine");
         log("mineIndex=" + idx + " builtinFlag=" + page.themeOptions[idx].builtin);
+        log("freeName Post-it -> " + page.themes.freeName("Post-it"));
+        log("freeName Mine -> " + page.themes.freeName("Mine (copy)"));
         page.pickTheme("Post-it");
         const t = page.screenTheme();
         log("postit text=" + t.textColor + " bg=" + t.bgColor + " op=" + t.bgOpacity
@@ -39,19 +57,24 @@ Item {
         log("mine text=" + v.textColor + " accent=" + v.accentColor + " bloom=" + v.textGlow
             + " applied=" + page.selectedTheme());
         page.themeMsg = "Saved \"Mine\"";
-        log("path=" + page.exportPathFor("Mine"));
         log("CFG_OK");
         Qt.quit();
     }
 
     Timer {
-        interval: 1600
+        interval: 1200
+        running: true
+        onTriggered: host.seed()
+    }
+
+    Timer {
+        interval: 2400
         running: true
         onTriggered: host.poke()
     }
 
     Timer {
-        interval: 3200
+        interval: 3600
         running: true
         onTriggered: {
             host.log("TIMEOUT options=" + page.themeOptions.length);

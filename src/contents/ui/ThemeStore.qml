@@ -55,7 +55,7 @@ QtObject {
         if (clean.charAt(0) === ".") {
             return false;
         }
-        return /^[A-Za-z0-9 ._+-]+$/.test(clean);
+        return /^[A-Za-z0-9 .()_+-]+$/.test(clean);
     }
 
     function cleanName(name) {
@@ -152,6 +152,30 @@ QtObject {
         return themeStore.themes[cleanName(name)] !== undefined;
     }
 
+    // a name is spoken for when a user theme or a built-in already owns it
+    function taken(name) {
+        const n = cleanName(name);
+        return themeStore.has(n) || themeStore.isBuiltin(n);
+    }
+
+    // the first free spelling of a name: "Amber CRT" is taken, so the copy
+    // becomes "Amber CRT (copy)", then "(copy 2)", "(copy 3)" and so on.
+    function freeName(base) {
+        let b = cleanName(base);
+        if (b.length === 0) {
+            b = "Theme";
+        }
+        if (!themeStore.taken(b)) {
+            return b;
+        }
+        const stem = b.replace(/ \(copy( \d+)?\)$/, "");
+        let out = cleanName(stem + " (copy)");
+        for (let i = 2; i < 40 && themeStore.taken(out); ++i) {
+            out = cleanName(stem + " (copy " + i + ")");
+        }
+        return out;
+    }
+
     // the local state is updated as soon as an operation succeeded, so the
     // dropdown reacts without waiting for the next listing to come back
     function localSet(name, theme) {
@@ -225,7 +249,7 @@ QtObject {
     function saveAs(name, theme, cb) {
         const n = cleanName(name);
         if (!themeStore.ok(n)) {
-            report(cb, false, "Use letters, digits, space, . _ + - (max 48).");
+            report(cb, false, "Use letters, digits, space, ( ) . _ + - (max 48).");
             return;
         }
         if (themeStore.isBuiltin(n)) {
@@ -255,7 +279,7 @@ QtObject {
             return;
         }
         if (!themeStore.ok(b)) {
-            report(cb, false, "Use letters, digits, space, . _ + - (max 48).");
+            report(cb, false, "Use letters, digits, space, ( ) . _ + - (max 48).");
             return;
         }
         if (themeStore.isBuiltin(b)) {
