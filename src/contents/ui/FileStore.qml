@@ -30,8 +30,16 @@ QtObject {
         repeat: true
         onTriggered: {
             const now = Date.now();
-            for (const p in store.reading) {
+            // the data engine can answer connectSource synchronously, which
+            // deletes the entry being visited; iterate a snapshot and skip
+            // whatever vanished in the meantime
+            const keys = Object.keys(store.reading === undefined ? ({}) : store.reading);
+            for (let i = 0; i < keys.length; ++i) {
+                const p = keys[i];
                 const r = store.reading[p];
+                if (r === undefined) {
+                    continue;
+                }
                 if (r.mode === "xhr" && now - r.at >= 350) {
                     store.toExec(p);
                 }
