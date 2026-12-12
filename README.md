@@ -13,7 +13,29 @@ Markdown sticky notes with multiple tabs for the KDE Plasma desktop.
 - Periodic GIT auto-commit/push.
 - Watches and reloads external changes.
 
-![Neon Notes in action](docs/screenshot.png)
+![Amber Minimal](docs/screenshot.png)
+
+## Looks
+
+![Theme tour](docs/neon-notes-themes.gif)
+
+Eight built-in themes plus your own YAML themes, all switchable in
+*Configure → Appearance*; font, size and bold stay yours.
+
+| Amber Minimal | Neon Terminal |
+| --- | --- |
+| ![Amber Minimal](docs/screenshots/amber-minimal.png) | ![Neon Terminal](docs/screenshots/neon-terminal.png) |
+| Post-it | Modern Flat |
+| ![Post-it](docs/screenshots/post-it.png) | ![Modern Flat](docs/screenshots/modern-flat.png) |
+| Amber CRT | Terminal Green |
+| ![Amber CRT](docs/screenshots/amber-crt.png) | ![Terminal Green](docs/screenshots/terminal-green.png) |
+
+The eye tab drops the panel to near-transparent privacy mode, and roll-up
+collapses the whole note down to just the tab strip.
+
+| Privacy mode | Rolled up |
+| --- | --- |
+| ![Privacy mode](docs/screenshots/privacy-mode.png) | ![Rolled up](docs/screenshots/rolled-up-bottom.png) |
 
 
 ## Requirements

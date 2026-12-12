@@ -12,7 +12,7 @@ Category must be under **Plasma 6 Extensions** — that is the filter Plasma's
 | Version | 1.0.0 |
 | License | Apache-2.0 |
 | File to upload | `dist/neon-notes-1.0.0.plasmoid` (zip, do not re-tar) |
-| Screenshot | `docs/screenshot.png` |
+| Screenshots | `docs/screenshots/*.png` (upload all, `amber-minimal.png` first) |
 | Homepage / VCS | https://github.com/niker/neon-notes-plasma6 |
 | Donations | your KDE Connect / PayPal link, optional |
 
@@ -51,3 +51,22 @@ Plasma 6.6. Pure QML/JS — the package contains no compiled binaries.
 
 markdown notes sticky todo checklist tasks terminal neon retro cyberpunk git
 privacy journal scratchpad writing
+
+## Screenshots for the store page
+
+Upload in this order; the first one is the main thumbnail.
+
+| File | Caption |
+| --- | --- |
+| `docs/screenshots/amber-minimal.png` | Amber Minimal theme |
+| `docs/screenshots/neon-terminal.png` | Neon Terminal theme (default) |
+| `docs/screenshots/post-it.png` | Post-it theme |
+| `docs/screenshots/amber-crt.png` | Amber CRT theme |
+| `docs/screenshots/terminal-green.png` | Terminal Green theme |
+| `docs/screenshots/modern-flat.png` | Modern Flat theme |
+| `docs/screenshots/privacy-mode.png` | Privacy mode (eye tab) |
+| `docs/screenshots/rolled-up-bottom.png` | Rolled up, panel at the bottom |
+
+`docs/neon-notes-themes.gif` (4 s per frame) is for GitHub only — the store
+does not preview animated images.
+
