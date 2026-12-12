@@ -108,6 +108,11 @@
       <maxValue>6</maxValue>
     </entry>
 
+    <entry name="themeName" type="String">
+      <label>Name of the theme whose look is currently applied.</label>
+      <default>Neon Terminal</default>
+    </entry>
+
     <entry name="autoCommit" type="Bool">
       <label>Commit to git automatically when the text changed.</label>
       <default>true</default>

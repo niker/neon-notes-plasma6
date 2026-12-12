@@ -39,9 +39,229 @@ Kirigami.FormLayout {
     property alias cfg_textGlow: glowSlider.value
     property alias cfg_frameRadius: radiusSpin.value
     property alias cfg_borderWidth: borderSpin.value
+    property alias cfg_themeName: themeApplied.text
 
     function col(text, fallback) {
         return isHex(text) ? text : fallback;
+    }
+
+    // "#RRGGBB" with an alpha channel, for canvas strokes and translucent fills
+    function rgba(hex, a) {
+        const n = parseInt(String(hex).replace("#", ""), 16);
+        return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + ","
+            + (n & 255) + "," + a + ")";
+    }
+
+    // ------------------------------------------------------------- theme store
+    property ThemeStore themes: ThemeStore {}
+    property var themeOptions: []        // [{ name, builtin }] in list order
+    property string themeMsg: ""
+
+    function themeIndex(name) {
+        for (let i = 0; i < themeOptions.length; ++i) {
+            if (themeOptions[i].name === name) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    function themeNameAt(i) {
+        return i >= 0 && i < themeOptions.length ? themeOptions[i].name : "";
+    }
+
+    function selectedTheme() {
+        return themeNameAt(themeCombo.currentIndex);
+    }
+
+    function selectionIsBuiltin() {
+        const i = themeCombo.currentIndex;
+        if (i < 0 || i >= themeOptions.length) {
+            return true;
+        }
+        return themeOptions[i].builtin;
+    }
+
+    // the look on screen right now, so "Save as" captures what you see
+    function screenTheme() {
+        return {
+            textColor: textColour.text,
+            accentColor: accentColour.text,
+            bgColor: bgColour.text,
+            bgOpacity: opacitySlider.value,
+            zenOpacity: zenSlider.value,
+            glow: glowCheck.checked,
+            textGlow: Math.round(glowSlider.value),
+            scanlines: scanlineCheck.checked,
+            frameRadius: radiusSpin.value,
+            borderWidth: borderSpin.value
+        };
+    }
+
+    function applyTheme(name) {
+        const t = themes.themeFor(name);
+        textColour.text = t.textColor;
+        accentColour.text = t.accentColor;
+        bgColour.text = t.bgColor;
+        opacitySlider.value = t.bgOpacity;
+        zenSlider.value = t.zenOpacity;
+        glowCheck.checked = t.glow;
+        scanlineCheck.checked = t.scanlines;
+        glowSlider.value = t.textGlow;
+        radiusSpin.value = t.frameRadius;
+        borderSpin.value = t.borderWidth;
+        themeApplied.text = name;
+    }
+
+    function pickTheme(name) {
+        const i = themeIndex(name);
+        themeCombo.currentIndex = i;
+        applyTheme(themeNameAt(i));
+    }
+
+    // <home>/neon-notes-<name>.yaml, the suggested export target
+    function exportPathFor(name) {
+        if (themes.dir.length === 0) {
+            return "";
+        }
+        const home = themes.dir.replace("/.config/neon-notes/themes", "");
+        return home + "/neon-notes-"
+            + String(name).replace(/[^A-Za-z0-9._+-]/g, "-") + ".yaml";
+    }
+
+    Connections {
+        target: page.themes
+        function onChanged() {
+            const keep = page.themeNameAt(themeCombo.currentIndex);
+            page.themeOptions = page.themes.options();
+            themeCombo.currentIndex = page.themeIndex(keep.length > 0 ? keep : themeApplied.text);
+        }
+    }
+
+    // holds the applied theme name; hidden, it only carries the kcfg value
+    PlasmaComponents3.TextField {
+        id: themeApplied
+        visible: false
+    }
+
+    Item {
+        Layout.fillWidth: true
+        Layout.preferredHeight: Kirigami.Units.largeSpacing
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Kirigami.Heading {
+            level: 3
+            text: "Theme"
+        }
+        PlasmaComponents3.Label {
+            text: themes.dir.length > 0 ? "" : "theme folder not reachable"
+            color: Kirigami.Theme.neutralTextColor
+            font.italic: true
+        }
+        Item {
+            Layout.fillWidth: true
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Look"
+        }
+        PlasmaComponents3.ComboBox {
+            id: themeCombo
+            Layout.fillWidth: true
+            model: page.themeOptions.map(function(o) {
+                return o.builtin ? o.name : o.name + " \u00b7 mine";
+            })
+            onActivated: function(index) {
+                page.pickTheme(page.themeNameAt(index));
+                themePath.text = page.exportPathFor(page.selectedTheme());
+            }
+        }
+        PlasmaComponents3.Button {
+            text: "Save as"
+            onClicked: page.themes.saveAs(themeNewName.text, page.screenTheme(),
+                function(okFlag, msg) {
+                    page.themeMsg = msg;
+                    if (okFlag) {
+                        page.pickTheme(themeNewName.text);
+                        themeNewName.text = "";
+                    }
+                })
+        }
+        PlasmaComponents3.Button {
+            text: "Rename"
+            visible: !page.selectionIsBuiltin()
+            onClicked: page.themes.rename(page.selectedTheme(), themeNewName.text,
+                function(okFlag, msg) {
+                    page.themeMsg = msg;
+                    if (okFlag) {
+                        page.pickTheme(themeNewName.text);
+                        themeNewName.text = "";
+                    }
+                })
+        }
+        PlasmaComponents3.Button {
+            text: "Remove"
+            visible: !page.selectionIsBuiltin()
+            onClicked: page.themes.remove(page.selectedTheme(), function(okFlag, msg) {
+                page.themeMsg = msg;
+            })
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Name"
+        }
+        PlasmaComponents3.TextField {
+            id: themeNewName
+            Layout.fillWidth: true
+            placeholderText: page.selectionIsBuiltin()
+                ? "save the look above as a new theme"
+                : "new name for \"" + page.selectedTheme() + "\""
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Yaml"
+        }
+        PlasmaComponents3.TextField {
+            id: themePath
+            Layout.fillWidth: true
+            placeholderText: "/path/to/theme.yaml"
+        }
+        PlasmaComponents3.Button {
+            text: "Export"
+            onClicked: page.themes.exportTo(themePath.text, page.selectedTheme(),
+                function(okFlag, msg) {
+                    page.themeMsg = msg;
+                })
+        }
+        PlasmaComponents3.Button {
+            text: "Import"
+            onClicked: page.themes.importFrom(themePath.text, function(okFlag, msg) {
+                page.themeMsg = msg;
+            })
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: page.themeMsg
+            visible: page.themeMsg.length > 0
+            color: Kirigami.Theme.neutralTextColor
+            font.italic: true
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
     }
 
     Item {
@@ -255,26 +475,104 @@ Kirigami.FormLayout {
         }
     }
 
-    // A plain Column inside a fixed-size box: the layout attached properties of
-    // a ColumnLayout that filled a FormLayout row collapsed the rows onto each
-    // other, which made the sample lines pile up in one place.
+    // The same chrome the widget draws: translucent frame with the configured
+    // radius and border, accent halo, scanlines, a tab strip with the neon
+    // underline and the heading plus todo lines of a note. A plain Column holds
+    // the content - a ColumnLayout in a FormLayout row collapsed its rows.
     Rectangle {
-        id: previewBox
+        id: previewHost
         Layout.fillWidth: true
-        Layout.preferredHeight: previewCol.height + Kirigami.Units.largeSpacing * 2
-        radius: 3
-        color: page.col(bgColour.text, "#060A0F")
-        opacity: Math.max(0.35, opacitySlider.value)
+        Layout.preferredHeight: Kirigami.Units.largeSpacing * 2 + previewCol.height
+        color: "transparent"
 
-        border.width: 1
-        border.color: page.col(accentColour.text, "#39E6C8")
+        MultiEffect {
+            anchors.fill: previewFrame
+            anchors.margins: -10
+            source: previewFrame
+            blurEnabled: true
+            blur: 0.6
+            blurMax: 14
+            opacity: glowCheck.checked ? 0.35 : 0
+            z: -1
+        }
+
+        Rectangle {
+            id: previewFrame
+            anchors.fill: parent
+            radius: radiusSpin.value
+            color: page.rgba(page.col(bgColour.text, "#060A0F"),
+                Math.max(0.05, opacitySlider.value))
+            border.width: borderSpin.value
+            border.color: page.rgba(page.col(accentColour.text, "#39E6C8"), 0.55)
+
+            Canvas {
+                anchors.fill: parent
+                anchors.margins: 1
+                property string tint: page.rgba(page.col(accentColour.text, "#39E6C8"), 0.055)
+                opacity: scanlineCheck.checked ? 0.35 : 0
+                onTintChanged: requestPaint()
+                onOpacityChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    if (!scanlineCheck.checked) {
+                        return;
+                    }
+                    ctx.strokeStyle = tint;
+                    ctx.lineWidth = 1;
+                    for (let y = 1.5; y < height; y += 3) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(width, y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
 
         Column {
             id: previewCol
             x: Kirigami.Units.largeSpacing
             y: Kirigami.Units.largeSpacing
-            width: Math.max(40, previewBox.width - Kirigami.Units.largeSpacing * 2)
+            width: Math.max(40, previewHost.width - Kirigami.Units.largeSpacing * 2)
             spacing: Kirigami.Units.smallSpacing
+
+            // tab strip: the selected tab carries the neon underline
+            Item {
+                id: pvStrip
+                width: previewCol.width
+                height: pvTabs.height + Kirigami.Units.smallSpacing
+
+                Row {
+                    id: pvTabs
+                    spacing: Kirigami.Units.largeSpacing
+                    Repeater {
+                        model: ["\u25c9", "notes", "+"]
+                        Item {
+                            width: Math.max(pvTab.implicitWidth, Kirigami.Units.gridUnit)
+                            height: pvTab.implicitHeight + 3
+                            PlasmaComponents3.Label {
+                                id: pvTab
+                                text: modelData
+                                color: index === 1 ? page.col(accentColour.text, "#39E6C8")
+                                    : page.rgba(page.col(textColour.text, "#8FF7D4"), 0.55)
+                                font.family: fontCombo.displayText
+                                font.pointSize: Math.max(7, fontSize.value - 1)
+                                font.bold: index === 1
+                            }
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: pvTab.implicitWidth
+                                height: 2
+                                radius: 1
+                                color: page.col(accentColour.text, "#39E6C8")
+                                opacity: index === 1 ? 1 : 0.18
+                            }
+                        }
+                    }
+                }
+            }
 
             Item {
                 width: previewCol.width
