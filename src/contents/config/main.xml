@@ -94,6 +94,20 @@
       <default>true</default>
     </entry>
 
+    <entry name="frameRadius" type="Int">
+      <label>Corner radius of the panel, in pixels.</label>
+      <default>3</default>
+      <minValue>0</minValue>
+      <maxValue>24</maxValue>
+    </entry>
+
+    <entry name="borderWidth" type="Int">
+      <label>Width of the panel border, 0 draws no border.</label>
+      <default>1</default>
+      <minValue>0</minValue>
+      <maxValue>6</maxValue>
+    </entry>
+
     <entry name="autoCommit" type="Bool">
       <label>Commit to git automatically when the text changed.</label>
       <default>true</default>

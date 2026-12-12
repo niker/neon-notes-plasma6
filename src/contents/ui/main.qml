@@ -411,9 +411,9 @@ PlasmoidItem {
             anchors.bottom: panel.rollToBottom ? parent.bottom : undefined
             height: panel.frameHeight
             clip: true
-            radius: 3
+            radius: Plasmoid.configuration.frameRadius
             color: root.alpha(root.backdrop, panel.targetOpacity)
-            border.width: 1
+            border.width: Plasmoid.configuration.borderWidth
             // the frame does not announce the edit mode: a colour change here
             // read as a blue box around the note and the footer already says
             // whether the pane is in view or edit state

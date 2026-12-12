@@ -37,6 +37,8 @@ Kirigami.FormLayout {
     property alias cfg_glow: glowCheck.checked
     property alias cfg_scanlines: scanlineCheck.checked
     property alias cfg_textGlow: glowSlider.value
+    property alias cfg_frameRadius: radiusSpin.value
+    property alias cfg_borderWidth: borderSpin.value
 
     function col(text, fallback) {
         return isHex(text) ? text : fallback;
@@ -212,6 +214,29 @@ Kirigami.FormLayout {
         PlasmaComponents3.CheckBox {
             id: scanlineCheck
             text: "Scanlines"
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        PlasmaComponents3.Label {
+            text: "Corner radius"
+        }
+        PlasmaComponents3.SpinBox {
+            id: radiusSpin
+            from: 0
+            to: 24
+        }
+        PlasmaComponents3.Label {
+            text: "Border"
+        }
+        PlasmaComponents3.SpinBox {
+            id: borderSpin
+            from: 0
+            to: 6
+        }
+        Item {
+            Layout.fillWidth: true
         }
     }
 
