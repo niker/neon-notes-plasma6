@@ -3,9 +3,10 @@
     "KPlugin": {
         "Id": "eu.elite-force.neon-notes",
         "Name": "Neon Notes",
-        "Icon": "preferences-system-windows-effect-glass",
+        "Icon": "note",
         "Description": "Markdown scratchpad tabs with a neon terminal look, versioned by a local git repo",
         "Category": "Utilities",
+        "Keywords": "markdown;md;notes;note;sticky;postit;todo;to-do;checklist;tasks;terminal;neon;retro;cyberpunk;git;version history;privacy;journal;scratchpad;writing",
         "Version": "1.0.0",
         "License": "Apache-2.0",
         "EnabledByDefault": false,
