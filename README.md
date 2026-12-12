@@ -96,4 +96,5 @@ widget straight into `~/.local/share/plasma/plasmoids/` and restarts the shell.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](LICENSE). What changed in each version is in
+[CHANGELOG](CHANGELOG.md).

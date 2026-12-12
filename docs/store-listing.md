@@ -9,9 +9,9 @@ Category must be under **Plasma 6 Extensions** — that is the filter Plasma's
 | --- | --- |
 | Name | Neon Notes |
 | Category | Plasma 6 Extensions → Applets (Widgets) |
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | License | Apache-2.0 |
-| File to upload | `dist/neon-notes-1.0.0.plasmoid` (zip, do not re-tar) |
+| File to upload | `dist/neon-notes-1.0.1.plasmoid` (zip, do not re-tar) |
 | Screenshots | `docs/screenshots/*.png` (upload all, `amber-minimal.png` first) |
 | Homepage / VCS | https://github.com/niker/neon-notes-plasma6 |
 | Donations | your KDE Connect / PayPal link, optional |
@@ -40,17 +40,37 @@ the text to edit raw Markdown, click away (or press Escape) to render again.
 - The eye tab makes the panel nearly transparent and shows nothing, so the
   widget can sit on the desktop as quiet furniture. Roll-up folds the note
   away to just the tab strip, optionally after an idle period.
+- Themes: one dropdown restyles everything — eight built-ins from a flat
+  Bare page and a paper Post-it to Amber CRT and Terminal Green. Save your own
+  as plain YAML in `~/.config/neon-notes/themes`, export and import them,
+  rename or remove them; built-ins are read-only, saving one makes a copy.
+  Font, size and bold stay outside the theme so a theme never breaks your text.
 - Fully configurable: font, size, text/accent colours, background colour and
-  transparency, glow, scanlines, commit interval, auto-push, hide the eye tab,
-  roll direction and idle auto roll-up.
+  transparency, glow, scanlines, corner radius and border width, commit
+  interval, auto-push, hide the eye tab, roll direction and idle auto roll-up.
+- Live preview in the config dialog draws the widget exactly as it will look,
+  including transparency, halo, scanlines, radius and the tab strip.
 
 Requires a git binary in PATH (used for history) and KDE Plasma 6; tested on
 Plasma 6.6. Pure QML/JS — the package contains no compiled binaries.
 
+## Changelog for the version upload (1.0.1)
+
+Theme system: a Look dropdown with eight built-in themes (Neon Terminal, Bare,
+Modern Flat, Post-it, Amber CRT, Amber Minimal, Terminal Green, High Contrast)
+and your own themes as plain YAML in `~/.config/neon-notes/themes`, with
+save/rename/remove/export/import — built-ins are read-only and saving one
+writes a copy. New appearance keys for corner radius and border width, so a
+theme can be a flat Post-it or a rounded CRT. The preview now renders the real
+chrome (transparency, halo, scanlines, radius, border, tab strip) and scrolls,
+so large fonts are no longer clipped. Rolled up, the strip no longer keeps the
+last used tab highlighted. Fixed a config-page timer error that could repeat
+in the log when a theme listing answered out of order.
+
 ## Store search keywords
 
 markdown notes sticky todo checklist tasks terminal neon retro cyberpunk git
-privacy journal scratchpad writing
+privacy journal scratchpad writing themes theme post-it dark mode minimal
 
 ## Screenshots for the store page
 
