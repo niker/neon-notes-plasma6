@@ -9,9 +9,9 @@ Category must be under **Plasma 6 Extensions** — that is the filter Plasma's
 | --- | --- |
 | Name | Neon Notes |
 | Category | Plasma 6 Extensions → Applets (Widgets) |
-| Version | 1.0.1 |
+| Version | 1.0.2 |
 | License | Apache-2.0 |
-| File to upload | `dist/neon-notes-1.0.1.plasmoid` (zip, do not re-tar) |
+| File to upload | `dist/neon-notes-1.0.2.plasmoid` (zip, do not re-tar) |
 | Screenshots | `docs/screenshots/*.png` (upload all, `amber-minimal.png` first) |
 | Homepage / VCS | https://github.com/niker/neon-notes-plasma6 |
 | Donations | your KDE Connect / PayPal link, optional |
@@ -54,7 +54,14 @@ the text to edit raw Markdown, click away (or press Escape) to render again.
 Requires a git binary in PATH (used for history) and KDE Plasma 6; tested on
 Plasma 6.6. Pure QML/JS — the package contains no compiled binaries.
 
-## Changelog for the version upload (1.0.1)
+## Changelog for the version upload (1.0.2)
+
+Only the first new tab of a Plasma session could be added: after adding one,
+the *+* tab still opened the dialog and let you browse, but *Open* and *Create
+new* silently did nothing until Plasma was restarted. The readme now leads with
+the animated theme tour instead of a single screenshot.
+
+### Previous version (1.0.1) — include this too if 1.0.2 is your first submission
 
 Theme system: a Look dropdown with eight built-in themes (Neon Terminal, Bare,
 Modern Flat, Post-it, Amber CRT, Amber Minimal, Terminal Green, High Contrast)

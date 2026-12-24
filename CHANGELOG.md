@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2 — 2026-12-24
+
+A small maintenance release: the *+* tab stopped working after the
+first tab of a session.
+
+- **Fixed**: only the first new tab of a Plasma session could be added. The
+  dialog still opened and let you browse, but *Open* and *Create new*
+  silently did nothing until Plasma was restarted.
+- Docs: the readme now leads with the animated theme tour instead of a
+  single screenshot.
+
 ## 1.0.1 — 2026-12-12
 
 Themes, a preview you can trust, and a calmer rolled-up strip.
