@@ -43,6 +43,9 @@ Window {
         const start = String(startDir).length > 0 ? String(startDir) : sheet.dirText;
         sheet.dirText = start.length > 0 ? start : sheet.homeDir;
         sheet.nameText = "";
+        // accept() latches busy as a double-click guard; clearing it here is what
+        // lets the next add work instead of silently returning from accept().
+        sheet.busy = false;
         sheet.visible = true;
         sheet.raise();
         sheet.requestActivate();
